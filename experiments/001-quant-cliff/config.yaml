@@ -1,0 +1,27 @@
+model_family: qwen2.5-7b-instruct
+models_dir: models/
+
+quants:
+  - { name: fp16,   file: Qwen2.5-7B-Instruct-f16.gguf,    bpw: 16.0 }
+  - { name: q8_0,   file: Qwen2.5-7B-Instruct-Q8_0.gguf,   bpw: 8.5  }
+  - { name: q5_k_m, file: Qwen2.5-7B-Instruct-Q5_K_M.gguf, bpw: 5.7  }
+  - { name: q4_k_m, file: Qwen2.5-7B-Instruct-Q4_K_M.gguf, bpw: 4.8  }
+  - { name: q3_k_m, file: Qwen2.5-7B-Instruct-Q3_K_M.gguf, bpw: 3.9  }
+
+tasks:
+  - { name: gsm8k,      n_samples: 200, max_tokens: 512 }
+  - { name: triviaqa,   n_samples: 200, max_tokens: 64  }
+  - { name: extraction, n_samples: 200, max_tokens: 256 }
+
+seeds: [0, 1, 2]
+
+inference:
+  temperature: 0.0
+  context_length: 4096
+  n_gpu_layers: -1
+
+data:
+  extraction_path: experiments/001-quant-cliff/data/extraction.jsonl
+
+db_path: experiments/001-quant-cliff/results/runs.sqlite
+parquet_path: experiments/001-quant-cliff/results/runs.parquet
