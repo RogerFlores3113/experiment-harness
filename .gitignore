@@ -1,0 +1,19 @@
+# Planning docs (local-only)
+.planning/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Data and models (large, download separately)
+data/
+models/
+
+# Build artifacts
+site/_site/
+*.pyc
+
+# Environment
+.env
