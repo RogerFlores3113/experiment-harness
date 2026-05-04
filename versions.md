@@ -19,7 +19,7 @@
 | Python | 3.12.3 | WSL2 Ubuntu |
 | torch | 2.11.0+cu128 | CUDA build from pytorch.org/whl/cu128; `torch.cuda.is_available()` = True |
 | llama-cpp-python | 0.3.22 | Pre-built cu124 wheel from abetlen.github.io/llama-cpp-python/whl/cu124 |
-| llama.cpp commit | Embedded in llama-cpp-python 0.3.22 wheel | No separate llama.cpp install |
+| llama.cpp commit | 63d93d17336e41e4cc73a64451e5b1d2477abdb1 | vendor/llama.cpp submodule in llama-cpp-python v0.3.22 (ggml-org/llama.cpp, ~b9002, 2026-05-02) |
 | transformers | 5.7.0 | HuggingFace transformers |
 | openai | 2.33.0 | Responses API used (client.responses.create) |
 | polars | 1.40.1 | Parquet I/O |
