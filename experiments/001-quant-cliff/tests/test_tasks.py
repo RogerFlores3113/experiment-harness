@@ -10,7 +10,6 @@ import string
 
 import pytest
 
-
 # ---------------------------------------------------------------------------
 # Scorer implementations (inlined contract — Wave 2 task modules must match)
 # ---------------------------------------------------------------------------
@@ -35,8 +34,7 @@ def score_triviaqa(output: str, gold: str, aliases: list) -> float:
     """Normalized exact match against gold or any alias."""
     pred = normalize_answer(output.strip())
     return float(
-        pred == normalize_answer(gold)
-        or any(pred == normalize_answer(a) for a in aliases)
+        pred == normalize_answer(gold) or any(pred == normalize_answer(a) for a in aliases)
     )
 
 
@@ -48,9 +46,7 @@ def score_extraction(output: str, gold: dict) -> float:
         return 0.0
     fields = ["customer_name", "issue_category", "urgency", "requested_action"]
     scores = [
-        float(
-            str(pred.get(f, "")).strip().lower() == str(gold.get(f, "")).strip().lower()
-        )
+        float(str(pred.get(f, "")).strip().lower() == str(gold.get(f, "")).strip().lower())
         for f in fields
     ]
     return sum(scores) / len(scores)
