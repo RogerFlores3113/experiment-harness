@@ -1,19 +1,27 @@
-# Planning docs (local-only)
+# Planning docs (local-only, not committed)
 .planning/
 
 # Python
 __pycache__/
 *.py[cod]
-.venv/
 *.egg-info/
+.venv/
 
-# Data and models (large, download separately)
+# Data and models (large files — use download scripts)
 data/
 models/
 
-# Build artifacts
-site/_site/
-*.pyc
+# IDE
+.idea/
+.vscode/
 
-# Environment
-.env
+# Windows NTFS alternate data streams (WSL2 artifact)
+*.Zone.Identifier
+
+# uv build artifacts
+.python-version
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
