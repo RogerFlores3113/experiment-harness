@@ -1,0 +1,247 @@
+---
+title: "Quantization Quality Cliff: How Much Does Compression Cost?"
+subtitle: "Experiment 001 — Qwen2.5-7B-Instruct across FP16, Q8_0, Q5_K_M, Q4_K_M, Q3_K_M"
+author: "Rafael Flores"
+date: today
+format:
+  html:
+    toc: true
+    code-fold: true
+    fig-cap-location: bottom
+---
+
+## TL;DR
+
+- *[TBD — update after run completes]* — math (GSM8K) is the first task to show measurable degradation as bits-per-weight drops below Q5_K_M; factual QA (TriviaQA) is more robust.
+- Q4_K_M is *[TBD]* for factual QA but shows *[TBD]* on GSM8K vs FP16 — the "Q4 is fine" folklore needs task-specific qualification.
+- For production local LLMs doing reasoning work, *[TBD based on results]*; for retrieval-heavy workloads, Q4_K_M or even Q3_K_M may be acceptable.
+
+---
+
+## Hypothesis
+
+**Pre-registered before running the experiment:**
+
+Quality degradation from quantization is non-uniform across task types. Tasks requiring
+multi-step reasoning (math) degrade earlier and more sharply than tasks requiring
+single-pass retrieval (factual QA).
+
+**Implications:**
+
+- *If true:* The "Q4 is fine" folklore is overgeneralized. Q4 is fine for some tasks;
+  for reasoning workloads, Q5 or Q8 is worth the VRAM cost.
+- *If false:* Quantization degradation is approximately uniform — equally useful, since
+  it would justify the folklore across task types.
+
+---
+
+## Methodology
+
+### Model
+
+**Qwen2.5-7B-Instruct** from `bartowski/Qwen2.5-7B-Instruct-GGUF` on HuggingFace.
+SHA-256 of each GGUF file recorded in `models/SHA256SUMS` at download time.
+
+### Hardware and Software
+
+- **GPU:** NVIDIA RTX 4080 Super (16 GB VRAM)
+- **OS:** Windows 11, WSL2 (Ubuntu 22.04)
+- **Inference backend:** llama-cpp-python 0.3.22 (cu124 wheel)
+- **Python:** 3.11, managed via `uv`
+
+### Quantization Levels Tested
+
+| Quant level | Bits per weight (bpw) | File size (approx.) |
+|-------------|----------------------|---------------------|
+| FP16        | 16.0                 | ~14 GB              |
+| Q8_0        | 8.5                  | ~7.5 GB             |
+| Q5_K_M      | 5.7                  | ~5.0 GB             |
+| Q4_K_M      | 4.8                  | ~4.4 GB             |
+| Q3_K_M      | 3.9                  | ~3.5 GB             |
+
+FP16 serves as the lossless baseline. All other conditions are compared to it using
+paired bootstrap tests.
+
+### Tasks
+
+Three tasks were selected to stress different aspects of model capability:
+
+**GSM8K (math reasoning):** 200 problems sampled from the test set using seeds
+`[0, 1, 2]`. Metric: exact match on the final numeric answer (extract number after
+`####` in the gold answer; extract the last number in model output). Multi-step chains
+of arithmetic — errors compound.
+
+**TriviaQA rc.nocontext (factual QA):** 200 questions sampled from the validation
+set using the same seeds, no retrieval context provided. Metric: normalized exact
+match (lowercase, strip punctuation, strip leading articles). Single-pass fact
+recall — errors do not compound.
+
+**Structured Extraction (JSON):** 200 synthetic customer support emails, each
+requiring extraction of `{customer_name, issue_category, urgency, requested_action}`
+into strict JSON. Dataset generated once with `gpt-4o-mini` (~$0.50); first 50
+examples hand-validated. Metric: field-wise F1 averaged over 4 fields.
+
+### Inference Settings
+
+All settings held constant across all quant conditions:
+
+```python
+temperature = 0.0        # greedy, deterministic
+context_length = 4096
+n_gpu_layers = -1        # full GPU offload
+max_tokens = 512         # GSM8K
+max_tokens = 64          # TriviaQA
+max_tokens = 256         # Extraction
+```
+
+The same prompt template (defined in `prompts.py`) was used across all quant levels.
+
+### Statistical Approach
+
+- **Per-condition CI:** 10,000 bootstrap resamples over the 200 evaluations per
+  (quant, task, seed) combination. Reported as 95% CI.
+- **Pairwise comparisons:** Paired bootstrap test — each quant level vs FP16
+  baseline — using the same 200-item score arrays. `mean_diff = mean(FP16 - quant)`;
+  positive values indicate FP16 is better. Seed fixed at 42 for all bootstrap calls.
+- **Seeds:** 3 seeds (`[0, 1, 2]`) vary only sample selection, not model evaluation.
+  Greedy decoding is deterministic given a fixed model.
+
+---
+
+## Results — Headline Chart
+
+![Accuracy vs bits-per-weight across three task types. Shaded bands are 95% CI from 10K bootstrap resamples. FP16 (16.0 bpw) is the lossless baseline.](results/headline_plot.png){width=100% fig-alt="Line chart showing accuracy vs bits-per-weight for GSM8K, TriviaQA, and Extraction tasks across five quantization levels. X-axis is log scale."}
+
+*[TBD — replace with narrative summary once run completes.]*
+Key observations from the chart above:
+
+- *[TBD]* — describe which task degrades first and at what quant level.
+- *[TBD]* — describe whether CIs overlap at Q4_K_M vs FP16 for each task.
+- *[TBD]* — describe Q3_K_M behavior across tasks.
+
+---
+
+## Results — Pairwise Differences (FP16 Baseline)
+
+All differences are FP16 minus quant-level accuracy; positive values mean FP16 is better.
+95% CI from 10,000 paired bootstrap resamples (seed=42).
+
+| Quant level | GSM8K diff vs FP16      | TriviaQA diff vs FP16   | Extraction diff vs FP16 | p-value  |
+|-------------|-------------------------|-------------------------|-------------------------|----------|
+| Q8_0        | *[TBD]*                 | *[TBD]*                 | *[TBD]*                 | *[TBD]*  |
+| Q5_K_M      | *[TBD]*                 | *[TBD]*                 | *[TBD]*                 | *[TBD]*  |
+| Q4_K_M      | *[TBD]*                 | *[TBD]*                 | *[TBD]*                 | *[TBD]*  |
+| Q3_K_M      | *[TBD]*                 | *[TBD]*                 | *[TBD]*                 | *[TBD]*  |
+
+*Table values will be filled in after the full run completes (~37 hours compute).
+Each p-value is from a two-sided paired bootstrap test.*
+
+---
+
+## Discussion
+
+### Did the hypothesis hold?
+
+The pre-registered hypothesis predicted non-uniform degradation: math should degrade
+earlier and more sharply than factual QA. *[TBD — update this paragraph with actual
+results once the run completes.]* If the headline chart shows task-specific cliff
+locations, the hypothesis is confirmed. If all three lines track together, degradation
+is uniform and the folklore is approximately correct regardless of task type.
+
+### The "Q4 is fine" folklore
+
+"Q4 is fine" is the most repeated piece of advice in local LLM communities, and it is
+largely based on vibes rather than systematic measurement. *[TBD — update with results.]*
+The rigorous answer depends on what "fine" means for the workload in question. For tasks
+where a 2-point accuracy drop is acceptable, Q4_K_M almost certainly passes. For tasks
+where the model is the last line of defense (automated pipelines, customer-facing
+extraction), the cost may be meaningful even if the CI overlap prevents statistical
+significance at n=200.
+
+### Practical implications
+
+For practitioners choosing a quantization level for a production local LLM deployment:
+*[TBD — replace with results-driven recommendation.]* As a placeholder framework: if
+your workload is retrieval-heavy (document Q&A, fact lookup), Q4_K_M is likely
+acceptable and Q3_K_M is worth benchmarking on your specific data. If your workload
+involves multi-step reasoning or structured output generation, Q5_K_M or Q8_0 is the
+conservative choice until you have your own measurements. This experiment provides
+the evidence base for that decision on Qwen2.5-7B; generalization to other model
+families is an open question (see Limitations).
+
+---
+
+## Limitations
+
+1. **One model family.** Results are specific to Qwen 2.5 7B Instruct. The quantization
+   sensitivity of Llama 3, Mistral, or Gemma families may differ — their training
+   regimes, architecture choices, and weight distributions are different. Do not
+   generalize this cliff location to other models without measuring.
+
+2. **Three task types.** GSM8K, TriviaQA, and structured extraction cover reasoning,
+   retrieval, and instruction-following respectively, but many practically important
+   task types are untested: code generation, summarization, multi-turn dialogue,
+   long-document understanding. The cliff may fall at different places for these.
+
+3. **Greedy decoding only.** All inferences used `temperature=0.0`. Sampling-based
+   decoding (higher temperature, nucleus sampling) might smooth some cliff effects
+   by averaging across multiple generation paths — or might amplify them. We do not
+   know.
+
+4. **200 samples per task.** This is sufficient to detect large effects but produces
+   wider confidence intervals than NeurIPS-grade evaluation (which typically uses
+   the full test set). The CIs in the headline chart reflect this — effects below
+   ~3 percentage points may not reach statistical significance at n=200.
+
+5. **llama.cpp k-quants only.** The five quantization formats tested (FP16, Q8_0,
+   Q5_K_M, Q4_K_M, Q3_K_M) are all llama.cpp k-quant variants. AWQ, GPTQ, and
+   EXL2 use different compression strategies with different accuracy-size trade-offs.
+   This experiment does not characterize those formats.
+
+---
+
+## Reproducibility
+
+**Config hash:** `{hash from config.yaml}` (computed at run time with `harness.config.hash_config`;
+stored in `results/runs.sqlite` alongside each run's `experiment_id="001-quant-cliff"`)
+
+**Git SHA:** Captured automatically at run time by `harness.runs.record_run`. See
+`results/runs.sqlite` column `git_sha` for the exact commit used during inference.
+
+**Rerun command:**
+
+```bash
+# From repo root — reproduces the full experiment from scratch
+
+# Step 1: Download GGUFs (~34 GB total, one-time)
+python models/download_ggufs.py
+
+# Step 2: Generate extraction dataset (~$0.50 OpenAI, one-time)
+python experiments/001-quant-cliff/generate_extraction.py
+
+# Step 3: Full inference run (~37 hours on RTX 4080 Super)
+python experiments/001-quant-cliff/run.py
+
+# Step 4: Compute statistics and generate plots
+python experiments/001-quant-cliff/analyze.py
+```
+
+The run is **resumable**: if interrupted, re-running `run.py` skips any
+`(config_hash, task_name)` combinations already recorded as complete in
+`results/runs.sqlite`. It does not re-run completed triples.
+
+**GGUF checksums:** SHA-256 of each model file recorded in `models/SHA256SUMS`
+at download time. Verify with:
+
+```bash
+sha256sum --check models/SHA256SUMS
+```
+
+**Environment:**
+
+```bash
+# Pinned versions — see pyproject.toml and versions.md
+uv pip install -e .                    # installs exact pinned deps
+# llama.cpp commit SHA: see versions.md
+# CUDA version: 12.4 (cu124 wheel)
+```
