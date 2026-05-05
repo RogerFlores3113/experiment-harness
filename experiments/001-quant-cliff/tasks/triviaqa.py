@@ -41,7 +41,7 @@ def load_triviaqa(seed: int, n: int = 200) -> list[dict]:
     """
     from datasets import load_dataset
 
-    ds = load_dataset("trivia_qa", "rc.nocontext", split="validation", trust_remote_code=True)
+    ds = load_dataset("trivia_qa", "rc.nocontext", split="validation")
     rng = np.random.default_rng(seed)
     indices = rng.choice(len(ds), size=n, replace=False).tolist()
     samples = []

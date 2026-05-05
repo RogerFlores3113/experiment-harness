@@ -23,7 +23,7 @@ def load_gsm8k(seed: int, n: int = 200) -> list[dict]:
     """
     from datasets import load_dataset
 
-    ds = load_dataset("gsm8k", "main", split="test", trust_remote_code=True)
+    ds = load_dataset("gsm8k", "main", split="test")
     rng = np.random.default_rng(seed)
     indices = rng.choice(len(ds), size=n, replace=False).tolist()
     samples = []
