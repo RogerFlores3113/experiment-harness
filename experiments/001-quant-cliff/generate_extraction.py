@@ -18,8 +18,18 @@ Idempotent: exits with a warning if output files already exist.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
+
+# Load .env from repo root if present (allows OPENAI_API_KEY=... in .env file)
+_env_file = Path(__file__).parent.parent.parent / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text().splitlines():
+        _line = _line.strip()
+        if _line and not _line.startswith("#") and "=" in _line:
+            _k, _, _v = _line.partition("=")
+            os.environ.setdefault(_k.strip(), _v.strip())
 
 SPEND_CAP_USD = 3.00
 N_EXAMPLES = 200
@@ -65,7 +75,7 @@ def detect_model(client) -> str:
     import openai
 
     try:
-        client.responses.create(model="gpt-5.4-mini", input="ping", max_output_tokens=1)
+        client.responses.create(model="gpt-5.4-mini", input="ping", max_output_tokens=16)
         print("Model: gpt-5.4-mini (primary)", flush=True)
         return "gpt-5.4-mini"
     except openai.NotFoundError:
