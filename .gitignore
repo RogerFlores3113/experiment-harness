@@ -28,3 +28,7 @@ Thumbs.db
 
 # Secrets
 .env
+
+# Experiment 003 — Layer Probes
+experiments/003-layer-probes/states/
+experiments/003-layer-probes/data/
