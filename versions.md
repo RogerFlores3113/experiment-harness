@@ -35,6 +35,16 @@
 - Model SHA-256: `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`
 - Inference test: `n_gpu_layers=-1` (full GPU offload), output generated successfully
 
+## Experiment 003 — Layer-wise Linear Probes
+
+| Component | Value |
+|-----------|-------|
+| Model | `Qwen/Qwen2.5-1.5B-Instruct` |
+| Model commit SHA | `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` |
+| transformers | 4.51.3 |
+| scikit-learn | 1.7.0 |
+| Capture date | 2026-05-10 |
+
 ## Platform
 
 | Field | Value |
