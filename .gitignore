@@ -40,3 +40,6 @@ experiments/002-lora-vs-api/results/runs.db-shm
 experiments/002-lora-vs-api/results/runs.db-wal
 # Override global data/ gitignore: this experiment commits its small data/ files
 !experiments/002-lora-vs-api/data/
+
+# Quarto site rendered output (published to gh-pages branch only)
+site/_site/

@@ -1,0 +1,23 @@
+---
+title: "LLM Evaluation Harness"
+---
+
+Three rigorous LLM experiments with properly computed confidence intervals
+and published writeups — demonstrating the methodology most AI engineer
+portfolios lack.
+
+**[View the live site](https://rflores3113.github.io/experiment-harness/)**
+
+## Experiments
+
+### [Exp 001: Quantization Cliff](experiments/001/index.qmd)
+- Qwen2.5-7B-Instruct evaluated across Q3_K_M through FP16 on math and factual QA
+- [TBD — fill after Phase 2 completes]
+
+### [Exp 002: LoRA vs API](experiments/002/index.qmd)
+- LoRA fine-tuned Qwen2.5-1.5B beats gpt-5.4-mini zero-shot by +0.214 F1 (p=0.0001)
+- Break-even ~19M inferences at 2026 pricing
+
+### [Exp 003: Layer Probes](experiments/003/index.qmd)
+- Token embeddings (layer 0) already capture 95% of best probe accuracy (70.0% vs 73.1%)
+- Refusal is primarily lexical; transformer layers add little discriminative signal
