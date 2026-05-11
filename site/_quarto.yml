@@ -1,0 +1,21 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "LLM Evaluation Harness"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: experiments/001/index.qmd
+        text: "Exp 001: Quantization Cliff"
+      - href: experiments/002/index.qmd
+        text: "Exp 002: LoRA vs API"
+      - href: experiments/003/index.qmd
+        text: "Exp 003: Layer Probes"
+
+format:
+  html:
+    toc: true
+    code-fold: true
