@@ -1,0 +1,105 @@
+# Experiment 002 — LoRA vs API Baselines
+# All hyperparameters are canonical. Scripts read this file via yaml.safe_load.
+# Config hash stored with results for reproducibility (harness.config.hash_config).
+
+experiment_id: "002-lora-vs-api"
+
+base_model: Qwen/Qwen2.5-1.5B-Instruct
+base_model_sha: "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"  # from Phase 3 cache
+
+dataset_path: data/extraction.jsonl
+splits:
+  train: 0.70
+  val: 0.15
+  test: 0.15
+  seed: 0
+  stratify_by: issue_category
+
+lora:
+  r: 16
+  alpha: 32
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  dropout: 0.05
+  bias: "none"
+  task_type: CAUSAL_LM
+
+training:
+  epochs: 3
+  per_device_batch_size: 4
+  gradient_accumulation_steps: 4  # effective batch 16
+  lr: 2.0e-4
+  scheduler: cosine
+  warmup_ratio: 0.05
+  bf16: true
+  seed: 0
+  logging_steps: 20
+  eval_strategy: steps
+  eval_steps: 50
+  save_strategy: steps
+  save_steps: 200
+  save_total_limit: 3
+  load_best_model_at_end: true
+  metric_for_best_model: eval_loss
+  output_dir_prefix: "runs/qwen-1.5b-lora"
+
+sweep:
+  sanity_steps: 100
+  rank: [8, 16, 32]
+  lr: [1.0e-4, 2.0e-4, 5.0e-4]
+  fixed_lr_for_rank_sweep: 2.0e-4
+
+final_seeds: [0, 1, 2]
+adapter_output_dir: adapters
+
+api_baselines:
+  - model: gpt-5.4-mini
+    mode: zero_shot
+    temperature: 0
+  - model: gpt-5.4-mini
+    mode: few_shot
+    n_shots: 5
+    temperature: 0
+  - model: gpt-5.4-nano
+    mode: zero_shot
+    temperature: 0
+
+generation:
+  seed_file: data/seeds.json
+  target_examples: 2000
+  spend_cap_usd: 5.0
+  output_file: data/extraction.jsonl
+  model: gpt-5.4-mini
+  temperature: 1.0  # diversity for synthesis
+
+metrics:
+  primary: field_f1
+  secondary: strict_all_correct
+  tertiary: valid_json_rate
+  bootstrap_n_resamples: 10000
+  bootstrap_seed: 0
+  ci_confidence: 0.95
+
+contamination_check:
+  n_examples: 20
+  threshold_above_chance: 0.50  # if base model scores >50% above chance on issue_category, flag as contaminated
+
+schema_fields:
+  - customer_name
+  - issue_category
+  - urgency
+  - primary_request
+  - mentioned_products
+  - sentiment
+
+cost_analysis:
+  engineer_hourly_rate_usd: 100
+  setup_days: 1.5
+  gpu_power_watts: 320
+  electricity_rate_kwh_usd: 0.15
