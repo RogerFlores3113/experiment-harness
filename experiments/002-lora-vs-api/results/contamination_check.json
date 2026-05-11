@@ -1,0 +1,112 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "n_examples": 20,
+  "sample_seed": 42,
+  "accuracy": 0.6,
+  "chance": 0.2,
+  "above_chance": 0.39999999999999997,
+  "threshold_above_chance": 0.5,
+  "contamination_flag": false,
+  "results": [
+    {
+      "gold": "billing",
+      "pred": "billing",
+      "match": true
+    },
+    {
+      "gold": "technical",
+      "pred": "billing",
+      "match": false
+    },
+    {
+      "gold": "other",
+      "pred": "account",
+      "match": false
+    },
+    {
+      "gold": "account",
+      "pred": "billing",
+      "match": false
+    },
+    {
+      "gold": "billing",
+      "pred": "billing",
+      "match": true
+    },
+    {
+      "gold": "account",
+      "pred": "technical",
+      "match": false
+    },
+    {
+      "gold": "technical",
+      "pred": "technical",
+      "match": true
+    },
+    {
+      "gold": "shipping",
+      "pred": "shipping",
+      "match": true
+    },
+    {
+      "gold": "billing",
+      "pred": "billing",
+      "match": true
+    },
+    {
+      "gold": "shipping",
+      "pred": "shipping",
+      "match": true
+    },
+    {
+      "gold": "billing",
+      "pred": "account",
+      "match": false
+    },
+    {
+      "gold": "technical",
+      "pred": "technical",
+      "match": true
+    },
+    {
+      "gold": "technical",
+      "pred": "technical",
+      "match": true
+    },
+    {
+      "gold": "other",
+      "pred": "account",
+      "match": false
+    },
+    {
+      "gold": "billing",
+      "pred": "billing",
+      "match": true
+    },
+    {
+      "gold": "account",
+      "pred": "account",
+      "match": true
+    },
+    {
+      "gold": "other",
+      "pred": "billing",
+      "match": false
+    },
+    {
+      "gold": "other",
+      "pred": "technical",
+      "match": false
+    },
+    {
+      "gold": "technical",
+      "pred": "technical",
+      "match": true
+    },
+    {
+      "gold": "billing",
+      "pred": "billing",
+      "match": true
+    }
+  ]
+}
