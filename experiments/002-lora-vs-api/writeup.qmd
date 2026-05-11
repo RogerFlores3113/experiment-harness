@@ -1,7 +1,7 @@
 ---
 title: "Experiment 002: LoRA Fine-Tuning vs. API Baselines"
 subtitle: "When does fine-tuning a small open model beat calling gpt-5.4-mini?"
-author: "Ricardo Flores"
+author: "Rafael Flores"
 date: "2026-05-11"
 format:
   html:
