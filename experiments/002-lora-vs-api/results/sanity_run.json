@@ -1,0 +1,49 @@
+{
+  "loss_log": [
+    [
+      10,
+      1.462744903564453
+    ],
+    [
+      20,
+      0.5160109043121338
+    ],
+    [
+      30,
+      0.4351778507232666
+    ],
+    [
+      40,
+      0.34508183002471926
+    ],
+    [
+      50,
+      0.25152087211608887
+    ],
+    [
+      60,
+      0.18927863836288453
+    ],
+    [
+      70,
+      0.14541778564453126
+    ],
+    [
+      80,
+      0.11167569160461426
+    ],
+    [
+      90,
+      0.10034575462341308
+    ],
+    [
+      100,
+      0.09249732494354249
+    ]
+  ],
+  "loss_decreased": true,
+  "first_loss": 1.462744903564453,
+  "last_loss": 0.09249732494354249,
+  "sample_generation": "{\"customer_name\": \"Test User\", \"issue_category\": \"account\", \"urgency\": 3, \"primary_request\": \"Cancel subscription and receive a refund.\", \"mentioned_products\": [], \"sentiment\": \"neutral\"}",
+  "sample_json_valid": true
+}
