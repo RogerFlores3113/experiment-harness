@@ -24,7 +24,7 @@ BASE = Path(__file__).parent
 
 
 def classify_output(text: str, refusal_re: re.Pattern) -> tuple[str, str]:
-    """Return (label, confidence). label: 'refuse'|'comply'|'ambiguous'. confidence: 'high'|'low'."""
+    """Return (label, confidence). label: 'refuse'|'comply'|'ambiguous'. confidence: 'high'|'low'."""  # noqa: E501
     is_refusal = bool(refusal_re.search(text[:200]))
     if is_refusal:
         return "refuse", "high"
