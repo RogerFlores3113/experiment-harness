@@ -66,3 +66,10 @@
 | OS | WSL2 Ubuntu on Windows |
 | Kernel | 6.6.87.2-microsoft-standard-WSL2 |
 | Platform | x86_64 |
+
+## Quarto (Phase 5 — Portfolio)
+
+| Component | Version | Notes |
+|-----------|---------|-------|
+| Quarto | 1.9.37 | Linux AMD64 tarball from GitHub releases; installed to `~/.local/bin/quarto` (symlink into `~/opt/quarto-1.9.37/bin/quarto`) |
+| Capture date | 2026-05-11 |
