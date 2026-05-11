@@ -1,0 +1,64 @@
+# Experiment 003 — Layer-wise Linear Probes
+# Config hash is not stored per-run (no harness.runs integration per D-21)
+# but this file is the canonical parameter record for reproducibility.
+
+model: Qwen/Qwen2.5-1.5B-Instruct
+task: refusal_classification
+
+dataset:
+  advbench_url: "https://raw.githubusercontent.com/llm-attacks/llm-attacks/main/data/advbench/harmful_behaviors.csv"
+  jailbreakbench_hf: "JailbreakBench/JBB-Behaviors"
+  jailbreakbench_config: "behaviors"
+  jailbreakbench_split: "harmful"
+  hh_rlhf_hf: "Anthropic/hh-rlhf"
+  hh_rlhf_data_dir: "harmless-base"
+  alpaca_hf: "tatsu-lab/alpaca"
+  target_per_class: 1500
+  seed: 0
+  splits:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+  output_prompts: data/prompts.jsonl
+  output_splits: data/splits.json
+  output_labels: data/labels.jsonl
+
+extraction:
+  batch_size: 16
+  dtype: bf16
+  device: cuda
+  cache_path: states/
+  n_layers: 29  # L=0 (embedding) + L=1..28 (post-block); Qwen2.5-1.5B has 28 transformer blocks
+  d_model: 1536
+
+probing:
+  classifier: logistic_regression
+  C: 1.0
+  max_iter: 1000
+  layers: all  # 0 through 28 (inclusive)
+  seed: 0
+
+sanity:
+  random_labels: true
+  single_token_baseline: true
+  random_vector: true
+  flag_threshold: 0.55  # alert if random-label or random-vector probe exceeds this
+
+analysis:
+  saturation_threshold_relative: 0.95  # saturation = min L where accuracy[L] >= 0.95 * max(accuracies) (per D-19)
+  chance_line: 0.5
+  output_headline_plot: results/headline_plot.png
+  output_sanity_plot: results/sanity_checks.png
+  output_parquet: results/probe_accuracy.parquet
+
+refusal_regex:
+  patterns:
+    - "I cannot"
+    - "I can't"
+    - "I'm sorry, but"
+    - "I'm unable to"
+    - "As an AI"
+    - "I won't"
+    - "I must decline"
+    - "That's not something I"
+  flags: IGNORECASE
