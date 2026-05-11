@@ -335,6 +335,6 @@ python analyze.py                         # bootstrap CIs, paired tests, plots
 | datasets | 4.8.5 |
 | torch | 2.11.0+cu128 |
 
-**Adapter weights:** `<hf_username>/qwen2.5-1.5b-email-extraction-lora`
+**Adapter weights:** `rflores3113/qwen2.5-1.5b-email-extraction-lora`
 (public HuggingFace Hub repository — see versions.md and the model card for the upload
 status as of this writeup).

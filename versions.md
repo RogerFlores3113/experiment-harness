@@ -56,7 +56,7 @@
 | datasets | 4.8.5 | jsonl loader, train/val/test split |
 | torch | 2.11.0+cu128 | bf16 LoRA training on RTX 4080 Super |
 | openai | 2.33.0 | API baselines via Responses API (temperature=0) |
-| Adapter repo | `<hf_username>/qwen2.5-1.5b-email-extraction-lora` | upload-attempted 2026-05-11; see `.planning/phases/04-experiment-002-lora-vs-api/04-07-SUMMARY.md` for status |
+| Adapter repo | `rflores3113/qwen2.5-1.5b-email-extraction-lora` | https://huggingface.co/rflores3113/qwen2.5-1.5b-email-extraction-lora |
 | Capture date | 2026-05-11 |
 
 ## Platform
