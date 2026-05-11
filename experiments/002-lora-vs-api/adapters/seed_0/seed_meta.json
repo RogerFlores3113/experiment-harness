@@ -1,0 +1,15 @@
+{
+  "seed": 0,
+  "r": 16,
+  "lr": 0.0002,
+  "val_loss": 0.08855665475130081,
+  "run_name": "qwen-1.5b-r16-lr2e-04-s0",
+  "source_dir": "/home/rflor/experiment-harness/.claude/worktrees/agent-a331289c3e777e190/experiments/002-lora-vs-api/runs/qwen-1.5b-r16-lr2e-04-s0/checkpoint-264",
+  "copied_files": [
+    "adapter_config.json",
+    "adapter_model.safetensors",
+    "tokenizer_config.json",
+    "tokenizer.json",
+    "chat_template.jinja"
+  ]
+}
