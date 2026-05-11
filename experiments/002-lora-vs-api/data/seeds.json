@@ -1,0 +1,332 @@
+[
+  {
+    "email": "Hi, I need to cancel my subscription immediately. My credit card was charged $49.99 this month but I cancelled two weeks ago. Please refund the charge. My name is Sarah Chen.",
+    "extraction": {
+      "customer_name": "Sarah Chen",
+      "issue_category": "billing",
+      "urgency": 4,
+      "primary_request": "Cancel subscription and refund a $49.99 charge made after cancellation.",
+      "mentioned_products": [],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "Hello support team, I am writing to inquire about upgrading my current Pro plan to the Enterprise tier. Could you please send me information about pricing and features? Thank you for your time. Best regards, Michael Thompson",
+    "extraction": {
+      "customer_name": "Michael Thompson",
+      "issue_category": "billing",
+      "urgency": 2,
+      "primary_request": "Request pricing and feature information for upgrading from Pro to Enterprise plan.",
+      "mentioned_products": ["Pro plan", "Enterprise"],
+      "sentiment": "positive"
+    }
+  },
+  {
+    "email": "my app keeps crashing every time i try to export a report. been happening for 3 days now. using version 4.2.1 on windows 11. this is really frustrating",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "technical",
+      "urgency": 3,
+      "primary_request": "Fix app crash that occurs when exporting reports.",
+      "mentioned_products": [],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "I placed order #ORD-88291 on Tuesday but haven't received any shipping confirmation. It's been 4 days. Can you check on this? Thanks, James",
+    "extraction": {
+      "customer_name": "James",
+      "issue_category": "shipping",
+      "urgency": 3,
+      "primary_request": "Check status of order #ORD-88291 and provide shipping confirmation.",
+      "mentioned_products": [],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "URGENT: Our entire team has been locked out of the admin dashboard since this morning. We have a client presentation in 2 hours and we cannot access our data. This is completely unacceptable. I need someone to call me immediately. - David Park, CTO",
+    "extraction": {
+      "customer_name": "David Park",
+      "issue_category": "technical",
+      "urgency": 5,
+      "primary_request": "Restore admin dashboard access immediately due to team lockout before a client presentation.",
+      "mentioned_products": [],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "Hi! I just wanted to say your customer service team helped me resolve my login issue last week and everything has been working perfectly since. Really appreciate the quick help! - Amanda",
+    "extraction": {
+      "customer_name": "Amanda",
+      "issue_category": "account",
+      "urgency": 1,
+      "primary_request": "Express gratitude for resolution of a previous login issue.",
+      "mentioned_products": [],
+      "sentiment": "positive"
+    }
+  },
+  {
+    "email": "I need to update the billing email on my account. Currently it goes to old@company.com but we need it changed to finance@company.com. Account ID is ACC-7732.",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "account",
+      "urgency": 2,
+      "primary_request": "Update billing email address from old@company.com to finance@company.com.",
+      "mentioned_products": [],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "Helo, I am trying to conect my Zapier integraton with your API but kepping getting 401 erros. I double check my API key many times. Plase help!",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "technical",
+      "urgency": 3,
+      "primary_request": "Resolve 401 authentication errors when connecting Zapier integration to the API.",
+      "mentioned_products": ["Zapier"],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "To Whom It May Concern,\n\nI am writing to formally dispute a charge of $299.00 that appeared on my statement dated March 15, 2024. I do not recognize this charge and believe it may be fraudulent. I have already contacted my bank but was advised to reach out to your billing department first. Please investigate and provide a written response within 5 business days.\n\nSincerely,\nRobert Williamson",
+    "extraction": {
+      "customer_name": "Robert Williamson",
+      "issue_category": "billing",
+      "urgency": 4,
+      "primary_request": "Investigate and dispute a $299.00 charge that may be fraudulent.",
+      "mentioned_products": [],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "quick question - does your DataSync Pro plan include API access? looking at your pricing page but cant find a clear answer. need to know before i sign up",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "billing",
+      "urgency": 2,
+      "primary_request": "Confirm whether DataSync Pro plan includes API access before purchase.",
+      "mentioned_products": ["DataSync Pro"],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "My shipment tracking shows 'delivered' but I never received the package. Tracking number is 1Z999AA10123456784. I live in an apartment and checked with the front desk — nothing was left. This contains my daughter's birthday present.",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "shipping",
+      "urgency": 4,
+      "primary_request": "Locate or replace package that shows delivered but was not received.",
+      "mentioned_products": [],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "I've been a customer for 5 years and I'm considering canceling because of recent price increases. Before I do, I wanted to ask if there are any loyalty discounts available. I'm currently on the Business Standard plan.",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "billing",
+      "urgency": 3,
+      "primary_request": "Inquire about loyalty discounts to avoid canceling Business Standard plan.",
+      "mentioned_products": ["Business Standard"],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "Hi there. I need help setting up two-factor authentication for my team. We have 12 users. None of us can find where to enable it in the settings. We're using the Team Plus subscription.",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "technical",
+      "urgency": 2,
+      "primary_request": "Get help enabling two-factor authentication for a 12-person team.",
+      "mentioned_products": ["Team Plus"],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "THIS IS THE THIRD TIME I'M CONTACTING YOU ABOUT THE SAME ISSUE. My invoice for April is wrong. It shows 25 seats but we only have 18 active users. I was told this would be corrected two months ago. I want a refund and I want this fixed NOW.",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "billing",
+      "urgency": 5,
+      "primary_request": "Correct invoice from 25 to 18 seats and issue refund for overcharge.",
+      "mentioned_products": [],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "I accidentally deleted a project that had 3 months of work. Is there any way to restore it? I've been frantically looking for a backup option. The project name was 'Q2 Marketing Campaign'. Please help.",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "technical",
+      "urgency": 5,
+      "primary_request": "Restore accidentally deleted project named 'Q2 Marketing Campaign'.",
+      "mentioned_products": [],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "Good morning! I successfully integrated your Analytics Dashboard with our Salesforce CRM yesterday following the documentation. Everything is working great. I did notice one small bug — the date filter doesn't include the end date. Wanted to report it.",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "technical",
+      "urgency": 1,
+      "primary_request": "Report a bug where the date filter excludes the end date in the Analytics Dashboard.",
+      "mentioned_products": ["Analytics Dashboard", "Salesforce CRM"],
+      "sentiment": "positive"
+    }
+  },
+  {
+    "email": "I need to transfer ownership of our account to a new administrator. The current owner (john.doe@acme.com) has left the company. New owner should be jane.smith@acme.com. We are enterprise customers.",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "account",
+      "urgency": 3,
+      "primary_request": "Transfer account ownership from john.doe@acme.com to jane.smith@acme.com.",
+      "mentioned_products": [],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "Hi, my name is Carlos Mendez. I'm on the Starter plan and want to know if I can add more storage without upgrading to the full Pro plan. I currently have 5GB and need at least 20GB. Can I purchase extra storage as an add-on?",
+    "extraction": {
+      "customer_name": "Carlos Mendez",
+      "issue_category": "billing",
+      "urgency": 2,
+      "primary_request": "Purchase additional storage (at least 20GB) as an add-on to the Starter plan without upgrading.",
+      "mentioned_products": ["Starter plan", "Pro plan"],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "urgent help needed!! our payment processing integration stopped working at 3am. we are an online store and have lost sales all morning. using your PayConnect plugin and Stripe together. error message: 'webhook signature validation failed'",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "technical",
+      "urgency": 5,
+      "primary_request": "Fix PayConnect webhook signature validation failure causing payment processing downtime.",
+      "mentioned_products": ["PayConnect", "Stripe"],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "Hi, I'd like to request a copy of all data you hold about me under GDPR Article 15. Please send the data export to my registered email address. I expect a response within 30 days. Thank you. - Priya Sharma",
+    "extraction": {
+      "customer_name": "Priya Sharma",
+      "issue_category": "account",
+      "urgency": 2,
+      "primary_request": "Request GDPR data export under Article 15.",
+      "mentioned_products": [],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "My name is Tom. I bought a SmartHub device and a CloudSync annual subscription together last month. The device works fine but the subscription doesn't seem to be active — when I log in, it says 'Free plan'. I have the receipt. Order number 9928471.",
+    "extraction": {
+      "customer_name": "Tom",
+      "issue_category": "account",
+      "urgency": 3,
+      "primary_request": "Activate CloudSync annual subscription that shows as Free plan despite purchase.",
+      "mentioned_products": ["SmartHub", "CloudSync"],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "We've been evaluating your platform for the past month. Overall impressed with the ReportBuilder and DataConnector modules. A few questions before we commit: 1) Can we get a SOC 2 report? 2) Is there a 99.9% uptime SLA? 3) Do you offer dedicated support for Enterprise? Our team lead is Lisa Nakamura.",
+    "extraction": {
+      "customer_name": "Lisa Nakamura",
+      "issue_category": "account",
+      "urgency": 2,
+      "primary_request": "Request SOC 2 report, uptime SLA details, and dedicated Enterprise support information.",
+      "mentioned_products": ["ReportBuilder", "DataConnector"],
+      "sentiment": "positive"
+    }
+  },
+  {
+    "email": "i cant login. says invalid password but i know its right. tried reset but the email never comes. checked spam too. been locked out for 2 hours",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "account",
+      "urgency": 4,
+      "primary_request": "Regain login access after password reset emails are not being received.",
+      "mentioned_products": [],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "Good afternoon. I placed two separate orders last week (Order #44102 and Order #44187) and would like to combine them into one shipment if possible to reduce packaging waste. Both haven't shipped yet. Thank you, Eleanor Brooks.",
+    "extraction": {
+      "customer_name": "Eleanor Brooks",
+      "issue_category": "shipping",
+      "urgency": 1,
+      "primary_request": "Combine two unshipped orders into a single shipment.",
+      "mentioned_products": [],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "Your ML Pipeline Toolkit is amazing! I've been using it for 3 months and just published results using your AutoFeature and ModelTracker components. Wanted to share feedback: would love a dark mode and keyboard shortcuts. Keep up the great work!",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "other",
+      "urgency": 1,
+      "primary_request": "Submit positive feedback and feature requests for dark mode and keyboard shortcuts.",
+      "mentioned_products": ["ML Pipeline Toolkit", "AutoFeature", "ModelTracker"],
+      "sentiment": "positive"
+    }
+  },
+  {
+    "email": "I received a damaged item (cracked screen protector pack) in my order. Order #ORD-55612. I have photos. I'd like a replacement sent ASAP — I need it for a trip this weekend. Maria Garcia.",
+    "extraction": {
+      "customer_name": "Maria Garcia",
+      "issue_category": "shipping",
+      "urgency": 4,
+      "primary_request": "Send replacement screen protector pack damaged in order #ORD-55612 before the weekend.",
+      "mentioned_products": [],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "Hi Support, I'm getting a '429 Rate Limit Exceeded' error on your API. I'm on the Business plan which I thought had higher limits. Current usage: 1,200 req/min. My integration is for our inventory sync tool. Can you tell me what the actual limit is and if I can get it raised?",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "technical",
+      "urgency": 3,
+      "primary_request": "Clarify API rate limits on Business plan and request a limit increase.",
+      "mentioned_products": ["Business plan"],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "To the billing team: I have invoices for January, February, and March that all show 'UNPAID' but they were all paid via wire transfer. I have SWIFT confirmation codes for each. This is now affecting our ability to use advanced features. We need this fixed immediately. Contact: finance@globalcorp.com, attn: Wei Zhang",
+    "extraction": {
+      "customer_name": "Wei Zhang",
+      "issue_category": "billing",
+      "urgency": 5,
+      "primary_request": "Reconcile three wire transfer payments that are incorrectly marked as unpaid on January, February, and March invoices.",
+      "mentioned_products": [],
+      "sentiment": "negative"
+    }
+  },
+  {
+    "email": "Hello, I'm researching expense management tools and came across your ExpenseTrack Pro. Do you offer a free trial? Also does it integrate with QuickBooks and Xero? Thanks",
+    "extraction": {
+      "customer_name": null,
+      "issue_category": "other",
+      "urgency": 1,
+      "primary_request": "Inquire about free trial availability and QuickBooks/Xero integrations for ExpenseTrack Pro.",
+      "mentioned_products": ["ExpenseTrack Pro", "QuickBooks", "Xero"],
+      "sentiment": "neutral"
+    }
+  },
+  {
+    "email": "I need to downgrade from Enterprise to Business plan at renewal. I also need to remove 8 users from our account before the billing date (March 31). Please confirm these changes won't take effect until renewal so we don't lose access mid-cycle. Our account manager is Ben Torres.",
+    "extraction": {
+      "customer_name": "Ben Torres",
+      "issue_category": "billing",
+      "urgency": 3,
+      "primary_request": "Schedule Enterprise to Business plan downgrade and removal of 8 users at renewal without mid-cycle disruption.",
+      "mentioned_products": ["Enterprise", "Business"],
+      "sentiment": "neutral"
+    }
+  }
+]

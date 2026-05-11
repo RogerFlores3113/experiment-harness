@@ -35,3 +35,5 @@ experiments/003-layer-probes/data/
 
 # Experiment 002 — LoRA vs API
 experiments/002-lora-vs-api/runs/
+# Override global data/ gitignore: this experiment commits its small data/ files
+!experiments/002-lora-vs-api/data/
