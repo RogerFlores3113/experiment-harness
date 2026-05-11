@@ -45,6 +45,20 @@
 | scikit-learn | 1.7.0 |
 | Capture date | 2026-05-10 |
 
+## Experiment 002 — LoRA vs API Baselines
+
+| Component | Version | Notes |
+|-----------|---------|-------|
+| Base model | `Qwen/Qwen2.5-1.5B-Instruct` @ `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` | shared with Exp 003 cache |
+| peft | 0.19.1 | LoRA adapter wrapper |
+| trl | 1.4.0 | `SFTTrainer` with `completion_only_loss=True` |
+| transformers | 5.7.0 | training + local inference |
+| datasets | 4.8.5 | jsonl loader, train/val/test split |
+| torch | 2.11.0+cu128 | bf16 LoRA training on RTX 4080 Super |
+| openai | 2.33.0 | API baselines via Responses API (temperature=0) |
+| Adapter repo | `<hf_username>/qwen2.5-1.5b-email-extraction-lora` | upload-attempted 2026-05-11; see `.planning/phases/04-experiment-002-lora-vs-api/04-07-SUMMARY.md` for status |
+| Capture date | 2026-05-11 |
+
 ## Platform
 
 | Field | Value |
