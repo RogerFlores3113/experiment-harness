@@ -32,3 +32,6 @@ Thumbs.db
 # Experiment 003 — Layer Probes
 experiments/003-layer-probes/states/
 experiments/003-layer-probes/data/
+
+# Experiment 002 — LoRA vs API
+experiments/002-lora-vs-api/runs/
