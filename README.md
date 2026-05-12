@@ -8,7 +8,7 @@ Three rigorous LLM experiments with properly computed confidence intervals and p
 
 ### Exp 001 — Quantization Cliff
 
-[TBD — fill 3-line TL;DR after Phase 2 (Exp 001) completes; use accuracy-vs-bits-per-weight cliff result]
+"Q4 is fine" holds: Q4_K_M is statistically indistinguishable from Q8_0 on math, factual QA, and structured extraction (n=600). The only significant cliff is TriviaQA at Q3_K_M (−3.2pp vs Q8_0, p=0.011); pre-registered hypothesis that math would degrade first was falsified.
 
 [Writeup](https://rflores3113.github.io/experiment-harness/experiments/001/)
 
@@ -37,7 +37,19 @@ Each experiment starts with a pre-registered hypothesis and methodology before a
 ### Exp 001 — Quantization Cliff
 
 ```bash
-# TBD — fill reproduce block after Phase 2 completes
+# From repo root — reproduces the full experiment from scratch
+
+# Step 1: Download GGUFs (~21 GB total: Q3_K_M through Q8_0; fp16 excluded)
+python models/download_ggufs.py
+
+# Step 2: Generate extraction dataset (~$0.50 OpenAI, one-time)
+python experiments/001-quant-cliff/generate_extraction.py
+
+# Step 3: Full inference run (4 quant levels on RTX 4080 Super)
+uv run python experiments/001-quant-cliff/run.py
+
+# Step 4: Compute statistics and generate plots
+uv run python experiments/001-quant-cliff/analyze.py
 ```
 
 ### Exp 002 — LoRA vs API
