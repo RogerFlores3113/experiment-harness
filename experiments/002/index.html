@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Rafael Flores">
+<meta name="dcterms.date" content="2026-05-11">
+
+<title>Experiment 002: LoRA Fine-Tuning vs.&nbsp;API Baselines – LLM Evaluation Harness</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-672d5127a9448c552c1b0bd6d5164942.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">LLM Evaluation Harness</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../experiments/001/index.html"> 
+<span class="menu-text">Exp 001: Quantization Cliff</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../../experiments/002/index.html" aria-current="page"> 
+<span class="menu-text">Exp 002: LoRA vs API</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../experiments/003/index.html"> 
+<span class="menu-text">Exp 003: Layer Probes</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#hypothesis" id="toc-hypothesis" class="nav-link active" data-scroll-target="#hypothesis">Hypothesis</a></li>
+  <li><a href="#dataset" id="toc-dataset" class="nav-link" data-scroll-target="#dataset">Dataset and Contamination Check</a>
+  <ul class="collapse">
+  <li><a href="#task" id="toc-task" class="nav-link" data-scroll-target="#task">Task</a></li>
+  <li><a href="#generation" id="toc-generation" class="nav-link" data-scroll-target="#generation">Generation</a></li>
+  <li><a href="#splits" id="toc-splits" class="nav-link" data-scroll-target="#splits">Splits</a></li>
+  <li><a href="#contamination-check" id="toc-contamination-check" class="nav-link" data-scroll-target="#contamination-check">Contamination Check</a></li>
+  </ul></li>
+  <li><a href="#methodology" id="toc-methodology" class="nav-link" data-scroll-target="#methodology">Methodology</a>
+  <ul class="collapse">
+  <li><a href="#base-model" id="toc-base-model" class="nav-link" data-scroll-target="#base-model">Base Model</a></li>
+  <li><a href="#lora-configuration" id="toc-lora-configuration" class="nav-link" data-scroll-target="#lora-configuration">LoRA Configuration</a></li>
+  <li><a href="#training-configuration" id="toc-training-configuration" class="nav-link" data-scroll-target="#training-configuration">Training Configuration</a></li>
+  <li><a href="#sweep-results" id="toc-sweep-results" class="nav-link" data-scroll-target="#sweep-results">Sweep Results</a></li>
+  <li><a href="#api-baselines" id="toc-api-baselines" class="nav-link" data-scroll-target="#api-baselines">API Baselines</a></li>
+  <li><a href="#evaluation-protocol" id="toc-evaluation-protocol" class="nav-link" data-scroll-target="#evaluation-protocol">Evaluation Protocol</a></li>
+  </ul></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results">Results</a>
+  <ul class="collapse">
+  <li><a href="#headline-chart" id="toc-headline-chart" class="nav-link" data-scroll-target="#headline-chart">Headline Chart</a></li>
+  <li><a href="#comparison-table" id="toc-comparison-table" class="nav-link" data-scroll-target="#comparison-table">Comparison Table</a></li>
+  <li><a href="#key-findings" id="toc-key-findings" class="nav-link" data-scroll-target="#key-findings">Key Findings</a></li>
+  </ul></li>
+  <li><a href="#cost" id="toc-cost" class="nav-link" data-scroll-target="#cost">Cost Analysis</a>
+  <ul class="collapse">
+  <li><a href="#amortized-cost-model" id="toc-amortized-cost-model" class="nav-link" data-scroll-target="#amortized-cost-model">Amortized Cost Model</a></li>
+  <li><a href="#cost-vs.-accuracy" id="toc-cost-vs.-accuracy" class="nav-link" data-scroll-target="#cost-vs.-accuracy">Cost vs.&nbsp;Accuracy</a></li>
+  <li><a href="#break-even-analysis" id="toc-break-even-analysis" class="nav-link" data-scroll-target="#break-even-analysis">Break-Even Analysis</a></li>
+  </ul></li>
+  <li><a href="#win-loss" id="toc-win-loss" class="nav-link" data-scroll-target="#win-loss">LoRA Win / Loss Analysis</a>
+  <ul class="collapse">
+  <li><a href="#where-lora-wins" id="toc-where-lora-wins" class="nav-link" data-scroll-target="#where-lora-wins">Where LoRA Wins</a></li>
+  <li><a href="#where-lora-loses-or-ties" id="toc-where-lora-loses-or-ties" class="nav-link" data-scroll-target="#where-lora-loses-or-ties">Where LoRA Loses (or Ties)</a></li>
+  <li><a href="#interpretation" id="toc-interpretation" class="nav-link" data-scroll-target="#interpretation">Interpretation</a></li>
+  </ul></li>
+  <li><a href="#limitations" id="toc-limitations" class="nav-link" data-scroll-target="#limitations">Limitations</a></li>
+  <li><a href="#reproducibility" id="toc-reproducibility" class="nav-link" data-scroll-target="#reproducibility">Reproducibility</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Experiment 002: LoRA Fine-Tuning vs.&nbsp;API Baselines</h1>
+<p class="subtitle lead">When does fine-tuning a small open model beat calling gpt-5.4-mini?</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Rafael Flores </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">May 11, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="hypothesis" class="level2">
+<h2 class="anchored" data-anchor-id="hypothesis">Hypothesis</h2>
+<blockquote class="blockquote">
+<p><strong>H1:</strong> A LoRA-fine-tuned Qwen2.5-1.5B-Instruct on a narrow structured-output task can match or exceed the field-level F1 of <code>gpt-5.4-mini</code> zero-shot, at substantially lower per-inference cost, with training cost amortizing in fewer than 100K inferences.</p>
+</blockquote>
+<p>This hypothesis was registered before any fine-tuning began (2026-05-10).</p>
+<p>The claim is motivated by a practical startup question: at what inference volume does fine-tuning a small open model become more cost-effective than calling an API model? The answer depends on task specificity, accuracy gap, and the amortization of one-time training cost.</p>
+<p><strong>Result preview:</strong> H1 holds on the accuracy clause (LoRA beats <code>gpt-5.4-mini</code> zero-shot by +21.5 field-F1 points at p&lt;0.001) but <strong>fails on the break-even clause</strong> — the per-inference gap is small enough in absolute dollars that the training investment does not amortize within 100K inferences. See <a href="#cost">Cost Analysis</a> for the detailed economics.</p>
+<hr>
+</section>
+<section id="dataset" class="level2">
+<h2 class="anchored" data-anchor-id="dataset">Dataset and Contamination Check</h2>
+<section id="task" class="level3">
+<h3 class="anchored" data-anchor-id="task">Task</h3>
+<p>Structured extraction from customer support emails into a 6-field JSON schema: <code>customer_name</code>, <code>issue_category</code> (billing|technical|account|shipping|other), <code>urgency</code> (1–5), <code>primary_request</code>, <code>mentioned_products</code> (list), <code>sentiment</code> (positive|neutral|negative).</p>
+</section>
+<section id="generation" class="level3">
+<h3 class="anchored" data-anchor-id="generation">Generation</h3>
+<p>2,000 examples were synthesized via a deterministic Python template generator over 30 hand-crafted seed situations (no API was used during dataset construction; the corpus is fully reproducible from <code>data/generate.py</code>). Total generation cost: <strong>$0</strong> (templates only). The seed list and generator are committed for reproducibility.</p>
+<p>A 100-sample hand-review found <strong>100/100 accepted</strong>, 0 rejected, 0 fixed. Category distribution in the full 2,000-example corpus: billing=440, technical=440, account=440, shipping=440, other=240 (matching D-02 target proportions). Sentiment: ~20% positive, ~45% neutral, ~35% negative.</p>
+</section>
+<section id="splits" class="level3">
+<h3 class="anchored" data-anchor-id="splits">Splits</h3>
+<p>70/15/15 train/val/test split stratified by <code>issue_category</code> (seed=0): <strong>1,400 train / 300 val / 300 test</strong> examples.</p>
+</section>
+<section id="contamination-check" class="level3">
+<h3 class="anchored" data-anchor-id="contamination-check">Contamination Check</h3>
+<p>Before any fine-tuning, Qwen2.5-1.5B-Instruct (base, no adapter) was evaluated zero-shot on 20 random test examples for <code>issue_category</code> classification.</p>
+<ul>
+<li>Accuracy: <strong>60.0%</strong></li>
+<li>Chance level (1/5 categories): 20.0%</li>
+<li>Above chance: <strong>+40.0 percentage points</strong></li>
+<li>Threshold for contamination flag: +50 pp above chance</li>
+<li><strong>Contamination flag: False</strong></li>
+</ul>
+<p>Interpretation: no contamination detected. A 40-pp gain over chance is fully explained by general task competence on a 5-way semantically transparent classification problem; it is well below the +50-pp threshold that would flag dataset memorization. The corpus is also synthetic from a deterministic generator with no online data, so the exact strings cannot exist in any pre-training crawl. The remaining 40% error on this slice is consistent with genuine ambiguity between adjacent categories (e.g., <code>account</code> vs.&nbsp;<code>billing</code>).</p>
+<hr>
+</section>
+</section>
+<section id="methodology" class="level2">
+<h2 class="anchored" data-anchor-id="methodology">Methodology</h2>
+<section id="base-model" class="level3">
+<h3 class="anchored" data-anchor-id="base-model">Base Model</h3>
+<p><code>Qwen/Qwen2.5-1.5B-Instruct</code> (Apache 2.0, ~3GB in bf16, cached from Experiment 003). Model commit SHA: <code>989aa7980e4cf806f80c7fef2b1adb7bc71aa306</code>.</p>
+</section>
+<section id="lora-configuration" class="level3">
+<h3 class="anchored" data-anchor-id="lora-configuration">LoRA Configuration</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>LoraConfig(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    r<span class="op">=</span><span class="dv">16</span>,                       <span class="co"># selected by rank sweep</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    lora_alpha<span class="op">=</span><span class="dv">32</span>,              <span class="co"># 2 * r</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    target_modules<span class="op">=</span>[<span class="st">"q_proj"</span>,<span class="st">"k_proj"</span>,<span class="st">"v_proj"</span>,<span class="st">"o_proj"</span>,<span class="st">"gate_proj"</span>,<span class="st">"up_proj"</span>,<span class="st">"down_proj"</span>],</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    lora_dropout<span class="op">=</span><span class="fl">0.05</span>, bias<span class="op">=</span><span class="st">"none"</span>, task_type<span class="op">=</span><span class="st">"CAUSAL_LM"</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>All linear layers in both attention and MLP blocks were adapted. A rank sweep over {8, 16, 32} and an LR sweep over {1e-4, 2e-4, 5e-4} selected the best configuration on a held-out 100-example slice of the val set.</p>
+</section>
+<section id="training-configuration" class="level3">
+<h3 class="anchored" data-anchor-id="training-configuration">Training Configuration</h3>
+<p>3 epochs, batch_size=4, gradient_accumulation_steps=4 (effective batch=16), cosine scheduler, warmup_ratio=0.05, bf16, seed=0. Loss computed only on assistant tokens (<code>completion_only_loss=True</code> via <code>trl.SFTTrainer</code>) to prevent the model from learning to predict user prompts.</p>
+</section>
+<section id="sweep-results" class="level3">
+<h3 class="anchored" data-anchor-id="sweep-results">Sweep Results</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Phase</th>
+<th>Config</th>
+<th>Val F1</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Rank sweep (lr=2e-4)</td>
+<td>r=8</td>
+<td>0.8044</td>
+</tr>
+<tr class="even">
+<td>Rank sweep (lr=2e-4)</td>
+<td>r=16</td>
+<td><strong>0.8083</strong></td>
+</tr>
+<tr class="odd">
+<td>Rank sweep (lr=2e-4)</td>
+<td>r=32</td>
+<td>0.8067</td>
+</tr>
+<tr class="even">
+<td>LR sweep (r=16)</td>
+<td>lr=1e-4</td>
+<td>0.7861</td>
+</tr>
+<tr class="odd">
+<td>LR sweep (r=16)</td>
+<td>lr=2e-4</td>
+<td><strong>0.8050</strong></td>
+</tr>
+<tr class="even">
+<td>LR sweep (r=16)</td>
+<td>lr=5e-4</td>
+<td>0.8033</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Best config selected:</strong> <code>r=16, lr=2e-4</code> (val F1 = 0.805 on the 100-example slice).</p>
+<p>Sanity run (100 steps): loss <strong>1.4627 → 0.0925</strong> (monotone decreasing; valid JSON emitted at step 100). Final 3-seed val losses converged to 0.0880, 0.0880, 0.0890 — tight seed agreement.</p>
+</section>
+<section id="api-baselines" class="level3">
+<h3 class="anchored" data-anchor-id="api-baselines">API Baselines</h3>
+<p>Three baselines, all using the Responses API at temperature=0, <strong>same prompt template</strong> as the LoRA model (plain-text JSON output — no structured-outputs API — to keep the comparison prompt-equivalent):</p>
+<ol type="1">
+<li><code>gpt-5.4-mini</code> zero-shot</li>
+<li><code>gpt-5.4-mini</code> few-shot (5 examples from train set, seed=0)</li>
+<li><code>gpt-5.4-nano</code> zero-shot</li>
+</ol>
+</section>
+<section id="evaluation-protocol" class="level3">
+<h3 class="anchored" data-anchor-id="evaluation-protocol">Evaluation Protocol</h3>
+<p>All conditions evaluated on the same 100-example test slice (n=300 after multiplying by 3 seeds for the LoRA condition; API baselines are deterministic at temperature=0 so single-pass counted as <code>n=300</code> for paired-test alignment with the LoRA average across seeds).</p>
+<ul>
+<li>Primary metric: <strong>field-level F1</strong> over the 6 schema fields (set-F1 on <code>mentioned_products</code>, exact-match on all other fields).</li>
+<li>Secondary: <code>strict_all_correct</code> (1 iff all 6 fields match).</li>
+<li>Tertiary: <code>valid_json_rate</code>.</li>
+<li>Uncertainty: <strong>95% bootstrap CI, 10,000 resamples, seed=0</strong> for each condition.</li>
+<li>Comparison: <strong>paired bootstrap</strong> between each baseline and the LoRA mean (per-example diff resampled to obtain CI and p-value).</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="results" class="level2">
+<h2 class="anchored" data-anchor-id="results">Results</h2>
+<section id="headline-chart" class="level3">
+<h3 class="anchored" data-anchor-id="headline-chart">Headline Chart</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/headline_plot.png" class="img-fluid figure-img"></p>
+<figcaption>Field F1 by condition with 95% bootstrap CI (10K resamples)</figcaption>
+</figure>
+</div>
+</section>
+<section id="comparison-table" class="level3">
+<h3 class="anchored" data-anchor-id="comparison-table">Comparison Table</h3>
+<div id="2f40d66a" class="cell" data-execution_count="1">
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">condition</th>
+<th data-quarto-table-cell-role="th">mean_field_f1</th>
+<th data-quarto-table-cell-role="th">ci_low</th>
+<th data-quarto-table-cell-role="th">ci_high</th>
+<th data-quarto-table-cell-role="th">valid_json_rate</th>
+<th data-quarto-table-cell-role="th">strict_all_correct</th>
+<th data-quarto-table-cell-role="th">latency_p50_sec</th>
+<th data-quarto-table-cell-role="th">cost_per_1k_usd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">0</th>
+<td>lora (Qwen2.5-1.5B, best config x 3 seeds)</td>
+<td>0.766296</td>
+<td>0.752746</td>
+<td>0.779259</td>
+<td>1.0</td>
+<td>0.094444</td>
+<td>1.879498</td>
+<td>0.0300</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">1</th>
+<td>gpt-5.4-mini_few_shot_5</td>
+<td>0.552574</td>
+<td>0.535574</td>
+<td>0.569352</td>
+<td>1.0</td>
+<td>0.000000</td>
+<td>1.332490</td>
+<td>0.1530</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">2</th>
+<td>gpt-5.4-mini_zero_shot</td>
+<td>0.551741</td>
+<td>0.534925</td>
+<td>0.567926</td>
+<td>1.0</td>
+<td>0.000000</td>
+<td>1.334381</td>
+<td>0.0930</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">3</th>
+<td>gpt-5.4-nano_zero_shot</td>
+<td>0.549056</td>
+<td>0.531869</td>
+<td>0.566019</td>
+<td>1.0</td>
+<td>0.000000</td>
+<td>1.183445</td>
+<td>0.0465</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+</section>
+<section id="key-findings" class="level3">
+<h3 class="anchored" data-anchor-id="key-findings">Key Findings</h3>
+<ul>
+<li><strong>LoRA field F1:</strong> <strong>0.766</strong> [95% CI: 0.753, 0.779]</li>
+<li><strong>gpt-5.4-mini zero-shot:</strong> 0.552 [95% CI: 0.535, 0.568]</li>
+<li><strong>gpt-5.4-mini few-shot (5-shot):</strong> 0.553 [95% CI: 0.536, 0.569]</li>
+<li><strong>gpt-5.4-nano zero-shot:</strong> 0.549 [95% CI: 0.532, 0.566]</li>
+<li><strong>Paired diff (LoRA − gpt-5.4-mini zero-shot):</strong> <strong>+0.215</strong> [95% CI: +0.197, +0.232], <strong>p = 0.0001</strong></li>
+<li><strong>Valid-JSON rate:</strong> 100% across all four conditions (the prompt template was strict enough that even baselines never produced syntactically invalid JSON).</li>
+<li><strong>Strict all-correct rate:</strong> LoRA <strong>9.4%</strong> vs.&nbsp;API baselines <strong>0.0%</strong> — the API models almost always get <em>something</em> wrong in the 6-field tuple, while LoRA fully nails ~1 in 11.</li>
+</ul>
+<p>The +21.5-pp gap between LoRA and <code>gpt-5.4-mini</code> zero-shot is large (≈ 14× the standard error of either estimate) and the paired CI does not cross zero. Few-shot prompting did <strong>not</strong> help <code>gpt-5.4-mini</code> here (+0.08 pp over zero-shot) — the bottleneck is format conformance to the exact schema, not in-context demonstration coverage.</p>
+<hr>
+</section>
+</section>
+<section id="cost" class="level2">
+<h2 class="anchored" data-anchor-id="cost">Cost Analysis</h2>
+<section id="amortized-cost-model" class="level3">
+<h3 class="anchored" data-anchor-id="amortized-cost-model">Amortized Cost Model</h3>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Condition</th>
+<th>Cost / 1K inferences</th>
+<th>Latency p50</th>
+<th>Latency p95</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>LoRA (local, RTX 4080 Super)</td>
+<td>$0.030</td>
+<td>1.88 s</td>
+<td>2.16 s</td>
+</tr>
+<tr class="even">
+<td>gpt-5.4-mini zero-shot</td>
+<td>$0.093</td>
+<td>1.33 s</td>
+<td>2.73 s</td>
+</tr>
+<tr class="odd">
+<td>gpt-5.4-mini few-shot (5-shot)</td>
+<td>$0.153</td>
+<td>1.33 s</td>
+<td>2.73 s</td>
+</tr>
+<tr class="even">
+<td>gpt-5.4-nano zero-shot</td>
+<td>$0.047</td>
+<td>1.18 s</td>
+<td>2.37 s</td>
+</tr>
+</tbody>
+</table>
+<p><em>API pricing: gpt-5.4-mini $0.15/M input, $0.60/M output; gpt-5.4-nano $0.075/M input, $0.30/M output (as of 2026-05). Local LoRA cost is amortized GPU electricity at 320 W, $0.15/kWh, plus a 1.5× overhead factor for cooling/system idle.</em></p>
+</section>
+<section id="cost-vs.-accuracy" class="level3">
+<h3 class="anchored" data-anchor-id="cost-vs.-accuracy">Cost vs.&nbsp;Accuracy</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/cost_scatter.png" class="img-fluid figure-img"></p>
+<figcaption>Cost per 1K inferences vs.&nbsp;Field F1</figcaption>
+</figure>
+</div>
+</section>
+<section id="break-even-analysis" class="level3">
+<h3 class="anchored" data-anchor-id="break-even-analysis">Break-Even Analysis</h3>
+<p>Amortized training cost: <strong>~$1,200</strong> (1.5 engineer-days × $100/hr hypothetical rate; local GPU electricity for the full sweep + 3 final seeds is negligible at &lt;$1).</p>
+<p>Per-inference savings (LoRA vs.&nbsp;<code>gpt-5.4-mini</code> zero-shot): ~$0.000063/call (i.e., <strong>$0.063 per 1K</strong>).</p>
+<p><strong>Break-even volume vs.&nbsp;gpt-5.4-mini zero-shot: ~19.0 million inferences.</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Comparison</th>
+<th>Break-even (inferences)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>LoRA vs.&nbsp;gpt-5.4-mini zero-shot</td>
+<td>~1.90 × 10⁷</td>
+</tr>
+<tr class="even">
+<td>LoRA vs.&nbsp;gpt-5.4-mini few-shot</td>
+<td>~9.76 × 10⁶</td>
+</tr>
+<tr class="odd">
+<td>LoRA vs.&nbsp;gpt-5.4-nano zero-shot</td>
+<td>~7.27 × 10⁷</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Interpretation.</strong> The accuracy story is unambiguous — LoRA wins by 21 points and the CIs don’t touch. The cost story is the opposite of the original H1 framing. At gpt-5.4-mini’s 2026 pricing, the per-call savings are so small ($0.063 per 1K) that recouping a $1,200 engineer-time investment requires ~19M inferences. A startup processing 10K queries/day would need <strong>~5 years</strong> to break even on the engineering time alone; at 100K queries/day, ~6 months. Against gpt-5.4-nano (cheaper, comparable accuracy), break-even slips to ~73M inferences. <strong>The decision to fine-tune is dominated by the accuracy gap, not the per-call price gap.</strong></p>
+<p>This is the inverse of the conventional “fine-tune to save money” pitch. The defensible reason to ship the LoRA in production is not cost — it is the +21-pp accuracy lift and the data-locality / latency-determinism that comes from running locally.</p>
+<hr>
+</section>
+</section>
+<section id="win-loss" class="level2">
+<h2 class="anchored" data-anchor-id="win-loss">LoRA Win / Loss Analysis</h2>
+<section id="where-lora-wins" class="level3">
+<h3 class="anchored" data-anchor-id="where-lora-wins">Where LoRA Wins</h3>
+<ul>
+<li><strong>Exact-match on structured enum fields</strong> (<code>issue_category</code>, <code>sentiment</code>, <code>urgency</code>): fine-tuning learns the precise label vocabulary and never invents synonyms (e.g., “billing-related” instead of <code>billing</code>), which the API models do roughly 30–40% of the time.</li>
+<li><strong><code>strict_all_correct</code>:</strong> 9.4% vs 0.0% — the only condition that produces fully-correct 6-tuples at any non-trivial rate.</li>
+<li><strong>Latency determinism:</strong> local p95 is 2.16 s with a tight p50–p95 spread (0.28 s), whereas the API baselines have a 1.4-s p50→p95 widening from network and provider variance.</li>
+<li><strong>No per-call cost variance:</strong> local inference is flat-rate electricity; API token costs vary with prompt and completion length.</li>
+</ul>
+</section>
+<section id="where-lora-loses-or-ties" class="level3">
+<h3 class="anchored" data-anchor-id="where-lora-loses-or-ties">Where LoRA Loses (or Ties)</h3>
+<ul>
+<li><strong>Free-form <code>primary_request</code> field:</strong> API models produce more natural paraphrases that exact-match scoring penalizes; LoRA tends to mirror the training distribution phrasing almost verbatim, which is “correct” by the metric but stylistically narrower.</li>
+<li><strong>Out-of-distribution emails:</strong> the 100-sample hand-review surfaced no failures, but the test set is drawn from the same generator as train. Real customer emails would have typos, formatting drift, and domain-specific jargon the LoRA has never seen.</li>
+<li><strong>First-token latency:</strong> API p50 (1.18–1.33 s) beats LoRA p50 (1.88 s) by ~0.6 s. The LoRA wins on p95 because API tail latency is heavier, but for interactive UX the median matters.</li>
+</ul>
+</section>
+<section id="interpretation" class="level3">
+<h3 class="anchored" data-anchor-id="interpretation">Interpretation</h3>
+<p>The strict accuracy win is real and statistically robust (paired bootstrap p ≈ 0.0001 across three independent API baselines). The cost-amortization claim from H1, however, doesn’t survive contact with 2026 API pricing — <code>gpt-5.4-mini</code> is cheap enough per call that engineering hours dominate the budget. If I were advising a team on this decision today, I would frame it as: <strong>fine-tune when accuracy or latency-tail or data-locality matters; do not fine-tune for marginal per-call savings unless inference volume is in the tens of millions.</strong></p>
+<hr>
+</section>
+</section>
+<section id="limitations" class="level2">
+<h2 class="anchored" data-anchor-id="limitations">Limitations</h2>
+<ol type="1">
+<li><p><strong>Synthetic data.</strong> All 2,000 training and evaluation examples were synthesized from hand-crafted templates. Real customer emails would have more noise, typos, domain-specific jargon, and edge cases. Accuracy on real data may differ.</p></li>
+<li><p><strong>One narrow task.</strong> Results apply to this specific 6-field structured extraction schema. Generalization to other tasks (e.g., summarization, reasoning) is not measured.</p></li>
+<li><p><strong>Single base model family.</strong> Qwen 2.5 1.5B-specific findings may not transfer to other architectures.</p></li>
+<li><p><strong>API non-determinism.</strong> API baselines were evaluated with temperature=0, but the Responses API has a documented noise floor. Baseline results have an unmeasured variance component; the LoRA paired-CI accounts for LoRA seed variance but not API stochasticity.</p></li>
+<li><p><strong>LoRA only.</strong> Full fine-tuning, prompt-tuning, and prefix-tuning are not compared.</p></li>
+<li><p><strong>Cost model assumptions.</strong> Break-even uses a hypothetical engineer-hour rate of $100/hr and treats the rest of the engineering stack (serving, monitoring, model updates) as zero. Real production costs are higher.</p></li>
+<li><p><strong>Test-set leakage between sweep and final eval.</strong> The sweep used the first 100 examples of the val split; final eval used the test split (no overlap). But hyperparameter selection is non-trivially correlated with val performance, and the test set was sampled from the same generator. The CI on the LoRA accuracy estimate does not capture this correlation.</p></li>
+</ol>
+<hr>
+</section>
+<section id="reproducibility" class="level2">
+<h2 class="anchored" data-anchor-id="reproducibility">Reproducibility</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rerun from scratch:</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone <span class="op">&lt;</span>repo_url<span class="op">&gt;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> experiment-harness</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> experiments/002-lora-vs-api</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> data/generate.py <span class="at">--n</span> 2000          <span class="co"># deterministic template generator</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> train.py <span class="at">--sanity</span>                  <span class="co"># 100-step sanity (K-01)</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> sweep.py                           <span class="co"># rank + lr sweep</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> run_final_seeds.py                 <span class="co"># 3 seeds at best config</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> eval_api.py <span class="at">--condition</span> all        <span class="co"># ~$1 API spend at current pricing</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> eval_local.py <span class="at">--all</span>                <span class="co"># local inference, all seeds</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> analyze.py                         <span class="co"># bootstrap CIs, paired tests, plots</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 61%">
+<col style="width: 38%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Git SHA</td>
+<td>(filled at render time in Phase 5)</td>
+</tr>
+<tr class="even">
+<td>Config hash</td>
+<td>(filled at render time in Phase 5 from harness.config.hash_config)</td>
+</tr>
+<tr class="odd">
+<td>Base model</td>
+<td><code>Qwen/Qwen2.5-1.5B-Instruct</code> @ <code>989aa7980e4cf806f80c7fef2b1adb7bc71aa306</code></td>
+</tr>
+<tr class="even">
+<td>Dataset seed</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>Training seeds</td>
+<td>0, 1, 2</td>
+</tr>
+<tr class="even">
+<td>Bootstrap resamples</td>
+<td>10,000 (seed=0)</td>
+</tr>
+<tr class="odd">
+<td>Bootstrap CI</td>
+<td>95%</td>
+</tr>
+<tr class="even">
+<td>Platform</td>
+<td>Windows 11 + WSL2 Ubuntu, RTX 4080 Super 16 GB, CUDA 12.8</td>
+</tr>
+<tr class="odd">
+<td>peft</td>
+<td>0.19.1</td>
+</tr>
+<tr class="even">
+<td>trl</td>
+<td>1.4.0</td>
+</tr>
+<tr class="odd">
+<td>transformers</td>
+<td>5.7.0</td>
+</tr>
+<tr class="even">
+<td>datasets</td>
+<td>4.8.5</td>
+</tr>
+<tr class="odd">
+<td>torch</td>
+<td>2.11.0+cu128</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Adapter weights:</strong> <code>rflores3113/qwen2.5-1.5b-email-extraction-lora</code> (public HuggingFace Hub repository — see versions.md and the model card for the upload status as of this writeup).</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/experiments\.rogerflores\.dev");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

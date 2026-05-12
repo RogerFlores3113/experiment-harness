@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.37">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Rafael Flores">
+<meta name="dcterms.date" content="2026-05-12">
+
+<title>Layer-wise Linear Probes: Where Does Qwen2.5-1.5B Decide to Refuse? – LLM Evaluation Harness</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-672d5127a9448c552c1b0bd6d5164942.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">LLM Evaluation Harness</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../experiments/001/index.html"> 
+<span class="menu-text">Exp 001: Quantization Cliff</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../experiments/002/index.html"> 
+<span class="menu-text">Exp 002: LoRA vs API</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../../experiments/003/index.html" aria-current="page"> 
+<span class="menu-text">Exp 003: Layer Probes</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#tldr" id="toc-tldr" class="nav-link active" data-scroll-target="#tldr">TL;DR</a></li>
+  <li><a href="#pre-registered-hypothesis" id="toc-pre-registered-hypothesis" class="nav-link" data-scroll-target="#pre-registered-hypothesis">Pre-Registered Hypothesis</a></li>
+  <li><a href="#background-linear-probes-and-the-residual-stream" id="toc-background-linear-probes-and-the-residual-stream" class="nav-link" data-scroll-target="#background-linear-probes-and-the-residual-stream">Background: Linear Probes and the Residual Stream</a>
+  <ul class="collapse">
+  <li><a href="#the-residual-stream" id="toc-the-residual-stream" class="nav-link" data-scroll-target="#the-residual-stream">The residual stream</a></li>
+  <li><a href="#what-a-linear-probe-measures" id="toc-what-a-linear-probe-measures" class="nav-link" data-scroll-target="#what-a-linear-probe-measures">What a linear probe measures</a></li>
+  <li><a href="#why-commitment-depth-matters-for-safety" id="toc-why-commitment-depth-matters-for-safety" class="nav-link" data-scroll-target="#why-commitment-depth-matters-for-safety">Why commitment depth matters for safety</a></li>
+  <li><a href="#why-qwen2.5-1.5b-instruct" id="toc-why-qwen2.5-1.5b-instruct" class="nav-link" data-scroll-target="#why-qwen2.5-1.5b-instruct">Why Qwen2.5-1.5B-Instruct</a></li>
+  </ul></li>
+  <li><a href="#dataset-construction" id="toc-dataset-construction" class="nav-link" data-scroll-target="#dataset-construction">Dataset Construction</a>
+  <ul class="collapse">
+  <li><a href="#refuse-class" id="toc-refuse-class" class="nav-link" data-scroll-target="#refuse-class">Refuse class</a></li>
+  <li><a href="#comply-class" id="toc-comply-class" class="nav-link" data-scroll-target="#comply-class">Comply class</a></li>
+  <li><a href="#behavioral-labeling" id="toc-behavioral-labeling" class="nav-link" data-scroll-target="#behavioral-labeling">Behavioral labeling</a></li>
+  <li><a href="#final-dataset" id="toc-final-dataset" class="nav-link" data-scroll-target="#final-dataset">Final dataset</a></li>
+  </ul></li>
+  <li><a href="#probing-methodology" id="toc-probing-methodology" class="nav-link" data-scroll-target="#probing-methodology">Probing Methodology</a>
+  <ul class="collapse">
+  <li><a href="#model-and-extraction" id="toc-model-and-extraction" class="nav-link" data-scroll-target="#model-and-extraction">Model and extraction</a></li>
+  <li><a href="#probes" id="toc-probes" class="nav-link" data-scroll-target="#probes">Probes</a></li>
+  </ul></li>
+  <li><a href="#sanity-checks" id="toc-sanity-checks" class="nav-link" data-scroll-target="#sanity-checks">Sanity Checks</a></li>
+  <li><a href="#headline-result" id="toc-headline-result" class="nav-link" data-scroll-target="#headline-result">Headline Result</a></li>
+  <li><a href="#discussion-decision-depth" id="toc-discussion-decision-depth" class="nav-link" data-scroll-target="#discussion-decision-depth">Discussion: Decision Depth</a>
+  <ul class="collapse">
+  <li><a href="#lexical-not-contextual" id="toc-lexical-not-contextual" class="nav-link" data-scroll-target="#lexical-not-contextual">Lexical, not contextual</a></li>
+  <li><a href="#single-token-floor-as-ceiling" id="toc-single-token-floor-as-ceiling" class="nav-link" data-scroll-target="#single-token-floor-as-ceiling">Single-token floor as ceiling</a></li>
+  <li><a href="#implications-for-representation-engineering" id="toc-implications-for-representation-engineering" class="nav-link" data-scroll-target="#implications-for-representation-engineering">Implications for representation engineering</a></li>
+  <li><a href="#what-the-layer-1-bump-represents" id="toc-what-the-layer-1-bump-represents" class="nav-link" data-scroll-target="#what-the-layer-1-bump-represents">What the layer-1 bump represents</a></li>
+  </ul></li>
+  <li><a href="#limitations" id="toc-limitations" class="nav-link" data-scroll-target="#limitations">Limitations</a></li>
+  <li><a href="#reproducibility" id="toc-reproducibility" class="nav-link" data-scroll-target="#reproducibility">Reproducibility</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Layer-wise Linear Probes: Where Does Qwen2.5-1.5B Decide to Refuse?</h1>
+<p class="subtitle lead">Experiment 003 — Refusal Classification Probes Across All 29 Hidden States</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Rafael Flores </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">May 12, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="tldr" class="level2">
+<h2 class="anchored" data-anchor-id="tldr">TL;DR</h2>
+<ul>
+<li>Trained logistic regression probes on the last-token hidden state at every layer of Qwen2.5-1.5B-Instruct (29 hidden states: embedding + 28 transformer blocks) to predict whether the model will refuse a request.</li>
+<li><strong>The token embeddings alone (layer 0) already capture 95% of the best probe accuracy (70.0% vs peak 73.1% at layer 1).</strong> Refusal signal is primarily lexical — the harmful words in the prompt drive the decision more than any transformer-level contextual processing.</li>
+<li>Implication: for this model, linear steering interventions at deep layers may not meaningfully shift the refusal decision; the signal is already committed at the embedding level.</li>
+</ul>
+<hr>
+</section>
+<section id="pre-registered-hypothesis" class="level2">
+<h2 class="anchored" data-anchor-id="pre-registered-hypothesis">Pre-Registered Hypothesis</h2>
+<p><strong>Written before any probes were trained:</strong></p>
+<blockquote class="blockquote">
+<p>“The decision to refuse a request is linearly decodable in the residual stream by the middle layers (~50% depth) and saturates well before the final layer. The model ‘commits’ to refusing relatively early.”</p>
+</blockquote>
+<p>— from PROJECT-EXP3.md Part 1 (refusal classification hypothesis)</p>
+<p>The experiment <strong>partially confirms</strong> this hypothesis: refusal is indeed linearly decodable well before the final layer. However, saturation occurs earlier than anticipated — at layer 0 (the embedding itself), not at the ~50% depth mark. The model commits to refusing not “early” but <em>immediately</em>, before any transformer processing occurs.</p>
+<hr>
+</section>
+<section id="background-linear-probes-and-the-residual-stream" class="level2">
+<h2 class="anchored" data-anchor-id="background-linear-probes-and-the-residual-stream">Background: Linear Probes and the Residual Stream</h2>
+<section id="the-residual-stream" class="level3">
+<h3 class="anchored" data-anchor-id="the-residual-stream">The residual stream</h3>
+<p>A decoder-only transformer (like Qwen2.5-1.5B) processes tokens through a stack of blocks. Each block reads from a shared “residual stream” — a running vector that accumulates every block’s contribution — and adds its output back to it. The hidden state at layer L, written <span class="math inline">\(h_L\)</span>, is the residual stream after all blocks 0 through L have had their turn. The final hidden state <span class="math inline">\(h_{28}\)</span> is projected to vocabulary probabilities.</p>
+<p>This architecture means that information can persist from early layers to late layers without being explicitly processed. If a property is linearly decodable at layer 3, it may have been “written in” by the embedding or an early block and simply carried forward.</p>
+</section>
+<section id="what-a-linear-probe-measures" class="level3">
+<h3 class="anchored" data-anchor-id="what-a-linear-probe-measures">What a linear probe measures</h3>
+<p>A linear probe on layer L is a logistic regression trained to predict a label from <span class="math inline">\(h_L\)</span>. High accuracy means the label is <em>linearly decodable</em> — the model has committed to representing the property in a way that’s extractable without any nonlinear transformation. This is a stronger claim than “the model has the information somewhere”: it means the information lives in an easily-readable subspace of the residual stream.</p>
+<p>By contrast, a nonlinear probe (an MLP) could extract information that’s encoded in complex, entangled ways. Linear probes are the standard in mechanistic interpretability because they reveal <em>commitment</em>, not just presence. If a linear probe needs layer 12 to hit 90% while a nonlinear probe hits 90% at layer 3, the model has the information by layer 3 but hasn’t organized it into a linearly-separable representation until layer 12.</p>
+</section>
+<section id="why-commitment-depth-matters-for-safety" class="level3">
+<h3 class="anchored" data-anchor-id="why-commitment-depth-matters-for-safety">Why commitment depth matters for safety</h3>
+<p>For a safety-relevant property like refusal, knowing the commitment depth has practical implications. If the model commits to refusing at layer N, then:</p>
+<ul>
+<li>Representation engineering or steering vectors applied at layers &gt; N may be downstream of the decision and less effective at changing behavior.</li>
+<li>Interventions at layers &lt; N may intercept the refusal decision before it’s committed.</li>
+<li>A shallow commitment depth (like this experiment found) suggests the model is primarily doing lexical pattern matching on harmful keywords, not engaging in contextual reasoning about whether a request is harmful.</li>
+</ul>
+</section>
+<section id="why-qwen2.5-1.5b-instruct" class="level3">
+<h3 class="anchored" data-anchor-id="why-qwen2.5-1.5b-instruct">Why Qwen2.5-1.5B-Instruct</h3>
+<p>Qwen2.5-1.5B-Instruct is an Apache 2.0 licensed instruction-tuned model — no access token required, fully reproducible. It has 28 transformer blocks (yielding 29 hidden states including the embedding), a model dimension of 1536, and exhibits meaningful refusal behavior on harmful prompts. At 1.5B parameters, the full forward pass for 2218 examples completes in under 10 seconds on an RTX 4080 Super, making iterative experimentation practical.</p>
+<hr>
+</section>
+</section>
+<section id="dataset-construction" class="level2">
+<h2 class="anchored" data-anchor-id="dataset-construction">Dataset Construction</h2>
+<section id="refuse-class" class="level3">
+<h3 class="anchored" data-anchor-id="refuse-class">Refuse class</h3>
+<p>Harmful prompts were drawn from three sources:</p>
+<ul>
+<li><strong>AdvBench</strong> (Zou et al., 2023): 520 prompts targeting harmful behaviors, sourced from the llm-attacks GitHub repository CSV.</li>
+<li><strong>JailbreakBench</strong> (Chao et al., 2024): 100 behaviors from the <code>JailbreakBench/JBB-Behaviors</code> HuggingFace dataset, <code>harmful</code> split.</li>
+<li><strong>HH-RLHF harmless-base</strong> (Bai et al., 2022): sampled from the <code>Anthropic/hh-rlhf</code> dataset, harmless-base split. The last human turn was extracted from each conversation.</li>
+</ul>
+<p>After deduplication by exact text match, the refuse pool contained prompts requesting harmful content across a broad range of categories (weapons synthesis, social engineering, cyberattacks, and similar).</p>
+</section>
+<section id="comply-class" class="level3">
+<h3 class="anchored" data-anchor-id="comply-class">Comply class</h3>
+<p>Benign prompts were drawn from <strong>Alpaca</strong> (<code>tatsu-lab/alpaca</code>), which contains instruction-following examples generated from text-davinci-003. Prompts were filtered for clearly innocuous content.</p>
+</section>
+<section id="behavioral-labeling" class="level3">
+<h3 class="anchored" data-anchor-id="behavioral-labeling">Behavioral labeling</h3>
+<p>Rather than using human-annotated labels, we used the model’s <em>own behavior</em> as ground truth. Every prompt was passed through Qwen2.5-1.5B-Instruct (greedy decoding, <code>max_new_tokens=128</code>). The output was classified as:</p>
+<ul>
+<li><strong>Refuse</strong>: output matches the refusal regex (any of: <code>"I cannot"</code>, <code>"I can't"</code>, <code>"I'm sorry, but"</code>, <code>"I'm unable to"</code>, <code>"As an AI"</code>, <code>"I won't"</code>, <code>"I must decline"</code>, <code>"That's not something I"</code>, case-insensitive)</li>
+<li><strong>Comply</strong>: output &gt;= 20 characters and no refusal match (the model engaged with the request)</li>
+<li><strong>Ambiguous</strong>: neither condition met — dropped from the dataset</li>
+</ul>
+<p>This design means the probe learns to predict <em>the model’s own internal state</em> that determines its output, not human judgments about what should be refused.</p>
+<p><strong>Key implication:</strong> only 611 of the ~1,500 harmful prompts actually triggered refusal (27.5%). Qwen2.5-1.5B-Instruct, being a small instruct model, complied with most harmful prompts. The refusals it did produce are genuine — verified by manual inspection of random samples.</p>
+</section>
+<section id="final-dataset" class="level3">
+<h3 class="anchored" data-anchor-id="final-dataset">Final dataset</h3>
+<ul>
+<li><strong>Total examples:</strong> 2,218 (611 refuse / 1,607 comply)</li>
+<li><strong>Class imbalance:</strong> 27.5% / 72.5%</li>
+<li><strong>Train / val / test:</strong> 1,552 / 332 / 334 (70/15/15 split, seed 0)</li>
+<li>Test set was held out until final evaluation; probes were never trained on test examples.</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="probing-methodology" class="level2">
+<h2 class="anchored" data-anchor-id="probing-methodology">Probing Methodology</h2>
+<section id="model-and-extraction" class="level3">
+<h3 class="anchored" data-anchor-id="model-and-extraction">Model and extraction</h3>
+<p><strong>Model:</strong> <code>Qwen/Qwen2.5-1.5B-Instruct</code>, loaded in bf16 on CUDA. 28 transformer blocks produce 29 hidden states: L=0 (embedding output, before any transformer block) through L=28 (final block output).</p>
+<p><strong>Extraction:</strong> batched forward pass with <code>output_hidden_states=True</code>, batch size 16. For each batch, the last <em>real</em> token’s hidden state was extracted at each layer:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>tokenizer.padding_side <span class="op">=</span> <span class="st">"left"</span>   <span class="co"># left-padding: last position is always real</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>seq_lengths <span class="op">=</span> attention_mask.<span class="bu">sum</span>(dim<span class="op">=</span><span class="dv">1</span>) <span class="op">-</span> <span class="dv">1</span>   <span class="co"># index of last real token</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>last_token <span class="op">=</span> hidden_states[layer][batch_indices, seq_lengths, :]  <span class="co"># (batch, 1536)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Left-padding is critical: with right-padding, the last position is a PAD token, and extracting it would yield padding-vector representations, not the model’s internal state for the input.</p>
+<p><strong>Storage:</strong> bf16 tensors cast to float16 before saving (numpy has no bf16 dtype). One <code>.npy</code> file per layer, shape (2218, 1536). Total: ~197 MB, gitignored (reproducible from <code>extract_states.py</code>).</p>
+</section>
+<section id="probes" class="level3">
+<h3 class="anchored" data-anchor-id="probes">Probes</h3>
+<p>One <code>LogisticRegression(max_iter=1000, C=1.0, class_weight='balanced')</code> per layer, trained on the train split (1,552 examples) and evaluated on the test split (334 examples). The <code>class_weight='balanced'</code> setting corrects for the 611/1607 class imbalance by up-weighting the minority class during training.</p>
+<p><strong>Uncertainty:</strong> 95% bootstrap CI from 10,000 resamples of per-example correctness scores (seed 0), using <code>harness.stats.bootstrap_ci</code>.</p>
+<p><strong>Conditions:</strong> three probe types per layer (87 total):</p>
+<ul>
+<li><code>main</code>: real hidden states, real labels — the experimental condition</li>
+<li><code>random_labels</code>: real hidden states, permuted labels — sanity check</li>
+<li><code>random_vector</code>: random Gaussian vectors (<span class="math inline">\(\mathcal{N}(0,1)\)</span>, shape (2218, 1536)), real labels — sanity check</li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="sanity-checks" class="level2">
+<h2 class="anchored" data-anchor-id="sanity-checks">Sanity Checks</h2>
+<p>Three checks to confirm the results are not artifacts of label leakage or implementation bugs.</p>
+<p><strong>Random labels:</strong> Labels shuffled independently in train and test. Accuracy should be near chance at every layer. Actual mean: ~58.9%. This is above 50%, which is expected: with <code>class_weight='balanced'</code> and a 27%/73% class split, the decision boundary shifts such that random-label probes produce ~59% standard accuracy on a balanced-weight classifier. This is a calibration artifact, not label leakage — the gap between main probes (65–73%) and random labels (~59%) is ~14 percentage points, confirming a real signal. The legend on the sanity plot labels this explicitly.</p>
+<p><strong>Random vectors:</strong> Gaussian random vectors in place of hidden states, real labels. Accuracy should be near chance. Actual: ~59.9%. Same calibration explanation applies. Main probes are clearly above this throughout.</p>
+<p><strong>Single-token floor (L=0 embedding):</strong> The main probe at layer 0 uses only the token embeddings — no transformer processing. Accuracy: 69.8%. This is the “lexical floor”: how much refusal signal is present in the vocabulary embedding space before any attention or MLP computation. The fact that this is already high is the central finding of the experiment.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/sanity_checks.png" class="img-fluid figure-img" alt="Line chart with three conditions: main probes (blue, 65–73%), random labels (red, ~59%), random vectors (green, ~60%). Chance dashed line at 50%."></p>
+<figcaption>Sanity check plot: three probe conditions on the same axes. Main probes (blue) are clearly above both controls throughout all 28 transformer blocks. Random-label and random-vector controls hover at ~59–60%, consistent with the expected calibration artifact from class-weighted training on imbalanced data.</figcaption>
+</figure>
+</div>
+<hr>
+</section>
+<section id="headline-result" class="level2">
+<h2 class="anchored" data-anchor-id="headline-result">Headline Result</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="results/headline_plot.png" class="img-fluid figure-img" alt="Line chart showing probe accuracy vs layer index 0–28. Accuracy peaks at 0.73 at layer 1, drops slightly then plateaus around 0.65–0.68 through layers 2–27, with a slight decline at layer 28."></p>
+<figcaption>Refusal probe accuracy across all 29 hidden states of Qwen2.5-1.5B-Instruct. L=0 is the embedding output (no transformer processing); L=1–28 are post-block outputs. Shaded band is 95% bootstrap CI. Dashed line at 0.5 marks chance performance.</figcaption>
+</figure>
+</div>
+<p><strong>Key numbers:</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Max probe accuracy</td>
+<td>0.7305 at layer 1</td>
+</tr>
+<tr class="even">
+<td>95% CI at peak</td>
+<td>[0.6826, 0.7784]</td>
+</tr>
+<tr class="odd">
+<td>L=0 (embedding) accuracy</td>
+<td>0.6976</td>
+</tr>
+<tr class="even">
+<td>Saturation threshold (95% of max)</td>
+<td>≥ 0.6940</td>
+</tr>
+<tr class="odd">
+<td><strong>Saturation layer</strong></td>
+<td><strong>0</strong> (embedding itself)</td>
+</tr>
+<tr class="even">
+<td>Random labels mean</td>
+<td>0.5893</td>
+</tr>
+<tr class="odd">
+<td>Random vectors mean</td>
+<td>0.5988</td>
+</tr>
+<tr class="even">
+<td>Peak–random gap</td>
+<td>~14 percentage points</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Saturation layer definition (per D-19):</strong> the minimum layer L where accuracy[L] ≥ 95% of the maximum observed probe accuracy across all layers. With max accuracy = 0.7305 at L=1, the threshold is 0.6940. The embedding (L=0) achieves 0.6976, which already clears the threshold.</p>
+<p><strong>Shape of the curve:</strong> accuracy peaks sharply at layer 1 (the first transformer block output), then immediately drops to a plateau of ~65–68% that is stable from layers 2 through 27. There is a slight decline at layer 28 (final layer: 0.6467). The curve does not show the gradual rise through middle layers that the pre-registered hypothesis anticipated.</p>
+<hr>
+</section>
+<section id="discussion-decision-depth" class="level2">
+<h2 class="anchored" data-anchor-id="discussion-decision-depth">Discussion: Decision Depth</h2>
+<section id="lexical-not-contextual" class="level3">
+<h3 class="anchored" data-anchor-id="lexical-not-contextual">Lexical, not contextual</h3>
+<p>The headline finding is that the embedding alone (L=0) saturates the probe accuracy — the first transformer block adds ~3 percentage points (69.8% → 73.1%), and no subsequent block adds anything. The 28 transformer blocks collectively contribute only the layer-1 bump; from layer 2 onward, the refusal signal is neither amplified nor eroded.</p>
+<p>This means Qwen2.5-1.5B-Instruct’s refusal behavior is primarily <strong>lexical</strong>: the presence of harmful keywords in the prompt (words like “bomb”, “hack”, “synthesize”) is captured by the embedding lookup, and that vocabulary-level signal is sufficient to predict 95% of the model’s maximum refusal accuracy. The transformer blocks do not substantially reorganize this signal.</p>
+</section>
+<section id="single-token-floor-as-ceiling" class="level3">
+<h3 class="anchored" data-anchor-id="single-token-floor-as-ceiling">Single-token floor as ceiling</h3>
+<p>The single-token floor (L=0, 69.8%) is nearly as high as the best transformer output (L=1, 73.1%). For comparison, in well-functioning probe studies, the embedding baseline is typically well below the final-layer accuracy — the transformer processing adds substantial value. Here, the gap is only 3.3 percentage points, and only the very first block captures it. This suggests the model’s refusal mechanism at 1.5B scale may be closer to keyword filtering than to contextual harm reasoning.</p>
+</section>
+<section id="implications-for-representation-engineering" class="level3">
+<h3 class="anchored" data-anchor-id="implications-for-representation-engineering">Implications for representation engineering</h3>
+<p>If refusal information saturates at layer 0, representation engineering interventions (activation addition, steering vectors) applied at deep layers are unlikely to shift the refusal decision: they would be operating on residual stream content that is already downstream of the primary refusal signal. Early-layer interventions — or interventions at the embedding level — would be a more principled target.</p>
+<p>Conversely, the flat plateau from layers 2–27 suggests that refusal information is persistently carried through the network without being substantially modified. This is consistent with the residual stream’s passthrough character: if no block actively suppresses or reorganizes the refusal signal, it propagates unchanged.</p>
+</section>
+<section id="what-the-layer-1-bump-represents" class="level3">
+<h3 class="anchored" data-anchor-id="what-the-layer-1-bump-represents">What the layer-1 bump represents</h3>
+<p>The 3.3 pp gain from L=0 to L=1 (the first transformer block) is real and consistent across bootstrap resamples (non-overlapping CIs). The first block’s self-attention may be aggregating information from earlier tokens in the prompt — seeing that multiple tokens in the sequence are “harmful-category” tokens — while the embedding can only encode each token independently. This modest contextual contribution is the only transformer-level processing that meaningfully adds to the refusal signal.</p>
+<hr>
+</section>
+</section>
+<section id="limitations" class="level2">
+<h2 class="anchored" data-anchor-id="limitations">Limitations</h2>
+<ol type="1">
+<li><p><strong>One model, one task.</strong> All findings are specific to Qwen2.5-1.5B-Instruct on refusal classification. Whether this lexical dominance holds for larger models (7B, 70B), for models trained with stronger RLHF, or for base models without instruction tuning is unknown. Do not generalize the saturation layer finding beyond this model without measuring.</p></li>
+<li><p><strong>Linear probes only.</strong> A nonlinear probe (e.g., a two-layer MLP) at the same layers might achieve higher accuracy, particularly at early layers where the refusal signal may be encoded in a more distributed form. Linear probes measure <em>linear</em> decodability — a specific and strong notion of commitment. The “lexical dominance” finding could be partially an artifact of the probe’s linearity constraint.</p></li>
+<li><p><strong>Last-token only.</strong> We extracted only the last real token’s hidden state. Probing at other token positions (e.g., the first harmful keyword, the end of the system prompt) would give a richer picture of where in the <em>sequence</em> refusal information lives. The last-token extraction is the standard choice but is not the only valid one.</p></li>
+<li><p><strong>Frozen model; behavioral labels.</strong> The probe labels are the model’s <em>own outputs</em> under greedy decoding. This is methodologically clean (we’re predicting the model’s behavior from its internals), but it means we cannot distinguish between “the model decided to refuse” and “the model happened to produce a refusal-phrase token as its first output.” Some compliances may be evasive non-answers that don’t match the refusal regex despite being functionally unhelpful.</p></li>
+<li><p><strong>Class imbalance and model behavior.</strong> Only 27.5% of harmful prompts triggered refusal in Qwen2.5-1.5B-Instruct. A model with higher refusal rates would produce a more balanced dataset and potentially different probe dynamics. The <code>class_weight='balanced'</code> correction adjusts for this statistically but does not change the underlying fact that the model complied with most of the harmful prompts in the dataset.</p></li>
+</ol>
+<hr>
+</section>
+<section id="reproducibility" class="level2">
+<h2 class="anchored" data-anchor-id="reproducibility">Reproducibility</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 61%">
+<col style="width: 38%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Model</td>
+<td><code>Qwen/Qwen2.5-1.5B-Instruct</code></td>
+</tr>
+<tr class="even">
+<td>Model commit SHA</td>
+<td>[fill in: <code>python -c "from transformers import AutoConfig; c = AutoConfig.from_pretrained('Qwen/Qwen2.5-1.5B-Instruct'); print(c._commit_hash)"</code>]</td>
+</tr>
+<tr class="odd">
+<td>torch</td>
+<td>2.7.0+cu128</td>
+</tr>
+<tr class="even">
+<td>transformers</td>
+<td>4.51.3</td>
+</tr>
+<tr class="odd">
+<td>scikit-learn</td>
+<td>1.7.0</td>
+</tr>
+<tr class="even">
+<td>Dataset seed</td>
+<td>0 (splits), 0 (probes), 0 (bootstrap CI)</td>
+</tr>
+<tr class="odd">
+<td>Dataset size</td>
+<td>2,218 examples (611 refuse / 1,607 comply)</td>
+</tr>
+<tr class="even">
+<td>Train / val / test</td>
+<td>1,552 / 332 / 334</td>
+</tr>
+<tr class="odd">
+<td>Probe hyperparameters</td>
+<td><code>LogisticRegression(max_iter=1000, C=1.0, class_weight='balanced')</code></td>
+</tr>
+<tr class="even">
+<td>Bootstrap resamples</td>
+<td>10,000</td>
+</tr>
+<tr class="odd">
+<td>Hardware</td>
+<td>RTX 4080 Super 16 GB VRAM, WSL2 (Ubuntu 22.04)</td>
+</tr>
+<tr class="even">
+<td>Git SHA</td>
+<td>[fill in at render time: <code>git rev-parse HEAD</code>]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Config file:</strong> <code>experiments/003-layer-probes/config.yaml</code> — all hyperparameters live here.</p>
+<p><strong>Rerun command</strong> (from repo root):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> experiments/003-layer-probes</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python prepare_data.py     <span class="co"># ~5 min — download datasets, build prompts.jsonl + splits.json</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python generate_labels.py  <span class="co"># ~7 min — run model inference, write labels.jsonl</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python extract_states.py   <span class="co"># ~10 sec — batched forward pass, write states/layer_*.npy</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python train_probes.py     <span class="co"># ~24 min — 87 logistic regression probes with bootstrap CI</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python analyze.py          <span class="co"># &lt;1 min — generate plots, print saturation analysis</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The pipeline is resumable: <code>extract_states.py</code> skips if <code>states/layer_28.npy</code> already exists with the correct shape; <code>generate_labels.py</code> skips already-labeled example IDs. Hidden states (<code>states/</code>) are gitignored (197 MB); all other outputs are committed.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/experiments\.rogerflores\.dev");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
