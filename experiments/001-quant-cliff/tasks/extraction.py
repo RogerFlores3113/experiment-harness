@@ -7,6 +7,7 @@ Scorer: score_extraction(output, gold) -> float — field-wise F1 over 4 fields
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from prompts import format_extraction_prompt
@@ -53,20 +54,57 @@ def load_extraction(path: Path) -> list[dict]:
     return samples
 
 
-def score_extraction(output: str, gold: dict) -> float:
-    """Field-wise accuracy averaged over 4 fields.
+_GRADED_FIELDS = ["customer_name", "issue_category", "urgency"]
+_JSON_BLOCK_RE = re.compile(r"\{.*\}", re.DOTALL)
 
-    Parses output as JSON; returns 0.0 on JSONDecodeError.
-    Compares each of the 4 fields as strings (lowercased, stripped).
-    Returns the fraction of fields that match (0.0, 0.25, 0.5, 0.75, or 1.0).
+
+def _extract_json(output: str) -> dict | None:
+    """Best-effort JSON extraction from a model output.
+
+    Handles three common cases:
+      1. Raw JSON: ``{...}``
+      2. Fenced JSON: `````json\n{...}\n````` or
+         `````\n{...}\n`````
+      3. JSON embedded in surrounding prose: ``Here is the result: {...}``
+
+    Returns the parsed dict, or None if no parseable JSON block is found.
     """
+    s = output.strip()
+    if s.startswith("```"):
+        s = re.sub(r"^```(?:json)?\s*", "", s)
+        s = re.sub(r"\s*```$", "", s)
     try:
-        pred = json.loads(output.strip())
+        return json.loads(s)
     except json.JSONDecodeError:
+        pass
+    m = _JSON_BLOCK_RE.search(output)
+    if m is None:
+        return None
+    try:
+        return json.loads(m.group(0))
+    except json.JSONDecodeError:
+        return None
+
+
+def score_extraction(output: str, gold: dict) -> float:
+    """Field-wise accuracy over the 3 constrained fields.
+
+    Grades ``customer_name``, ``issue_category``, and ``urgency``.
+    ``requested_action`` is excluded because the gold is free-form prose
+    paraphrased by GPT-4o-mini at dataset generation time — there is no
+    canonical string for an exact-match grader to target.
+
+    Strips Markdown code fences before parsing (the model frequently wraps
+    output in `````json ... ````` blocks).
+
+    Returns the fraction of the 3 graded fields that match (0, 1/3, 2/3, or 1).
+    """
+    pred = _extract_json(output)
+    if pred is None:
         return 0.0
     field_scores = [
         float(str(pred.get(f, "")).strip().lower() == str(gold.get(f, "")).strip().lower())
-        for f in _FIELDS
+        for f in _GRADED_FIELDS
     ]
     return sum(field_scores) / len(field_scores)
 
