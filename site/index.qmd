@@ -6,7 +6,7 @@ Three rigorous LLM experiments with properly computed confidence intervals
 and published writeups — demonstrating the methodology most AI engineer
 portfolios lack.
 
-**[View the live site](https://rflores3113.github.io/experiment-harness/)**
+**[View the live site](https://experiments.rogerflores.dev/)**
 
 ## Experiments
 

@@ -2,7 +2,7 @@
 
 Three rigorous LLM experiments with properly computed confidence intervals and published writeups.
 
-**Live site:** https://rflores3113.github.io/experiment-harness/
+**Live site:** https://experiments.rogerflores.dev/
 
 ## Experiments
 
@@ -10,19 +10,19 @@ Three rigorous LLM experiments with properly computed confidence intervals and p
 
 "Q4 is fine" holds: Q4_K_M is statistically indistinguishable from Q8_0 on math, factual QA, and structured extraction (n=600). The only significant cliff is TriviaQA at Q3_K_M (−3.2pp vs Q8_0, p=0.011); pre-registered hypothesis that math would degrade first was falsified.
 
-[Writeup](https://rflores3113.github.io/experiment-harness/experiments/001/)
+[Writeup](https://experiments.rogerflores.dev/experiments/001/)
 
 ### Exp 002 — LoRA vs API
 
 LoRA field F1=0.766 beats gpt-5.4-mini zero-shot by +0.214 (p=0.0001); break-even ~19M inferences at 2026 pricing.
 
-[Writeup](https://rflores3113.github.io/experiment-harness/experiments/002/)
+[Writeup](https://experiments.rogerflores.dev/experiments/002/)
 
 ### Exp 003 — Layer Probes
 
 Token embeddings alone capture 95% of best probe accuracy (70.0% vs peak 73.1% at layer 1); refusal is primarily lexical, not transformer-deep.
 
-[Writeup](https://rflores3113.github.io/experiment-harness/experiments/003/)
+[Writeup](https://experiments.rogerflores.dev/experiments/003/)
 
 ## Tech Stack
 
