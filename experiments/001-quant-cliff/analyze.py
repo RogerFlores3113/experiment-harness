@@ -12,13 +12,15 @@ import logging
 import sys
 from pathlib import Path
 
-import matplotlib.pyplot as plt
-import numpy as np
-import polars as pl
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from harness.plotting import plot_with_ci, save_plot
-from harness.stats import bootstrap_ci, paired_bootstrap_diff
-from harness.storage import load_results
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import polars as pl  # noqa: E402
+
+from harness.plotting import plot_with_ci, save_plot  # noqa: E402
+from harness.stats import bootstrap_ci, paired_bootstrap_diff  # noqa: E402
+from harness.storage import load_results  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 logger = logging.getLogger(__name__)

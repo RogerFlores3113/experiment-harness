@@ -17,13 +17,16 @@ import sys
 import time
 from pathlib import Path
 
-from harness.config import hash_config, load_config, validate_config
-from harness.models import make_llama_cpp_client
-from harness.runs import record_run
-from harness.storage import write_results
-
-# Make tasks/ importable when run.py is executed from repo root or directly
+# Make harness/ (repo root) and tasks/ (this dir) importable regardless of CWD.
+# Repo root must be on sys.path BEFORE the harness imports below.
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(_REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).parent))
+
+from harness.config import hash_config, load_config, validate_config  # noqa: E402
+from harness.models import make_llama_cpp_client  # noqa: E402
+from harness.runs import record_run  # noqa: E402
+from harness.storage import write_results  # noqa: E402
 
 logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s", level=logging.INFO)
 logger = logging.getLogger(__name__)
