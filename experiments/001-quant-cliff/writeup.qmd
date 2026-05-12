@@ -1,6 +1,6 @@
 ---
 title: "Quantization Quality Cliff: How Much Does Compression Cost?"
-subtitle: "Experiment 001 — Qwen2.5-7B-Instruct across FP16, Q8_0, Q5_K_M, Q4_K_M, Q3_K_M"
+subtitle: "Experiment 001 — Qwen2.5-7B-Instruct across Q8_0, Q5_K_M, Q4_K_M, Q3_K_M"
 author: "Rafael Flores"
 date: today
 format:
@@ -13,7 +13,7 @@ format:
 ## TL;DR
 
 - *[TBD — update after run completes]* — math (GSM8K) is the first task to show measurable degradation as bits-per-weight drops below Q5_K_M; factual QA (TriviaQA) is more robust.
-- Q4_K_M is *[TBD]* for factual QA but shows *[TBD]* on GSM8K vs FP16 — the "Q4 is fine" folklore needs task-specific qualification.
+- Q4_K_M is *[TBD]* for factual QA but shows *[TBD]* on GSM8K vs Q8_0 — the "Q4 is fine" folklore needs task-specific qualification.
 - For production local LLMs doing reasoning work, *[TBD based on results]*; for retrieval-heavy workloads, Q4_K_M or even Q3_K_M may be acceptable.
 
 ---
@@ -53,14 +53,14 @@ SHA-256 of each GGUF file recorded in `models/SHA256SUMS` at download time.
 
 | Quant level | Bits per weight (bpw) | File size (approx.) |
 |-------------|----------------------|---------------------|
-| FP16        | 16.0                 | ~14 GB              |
 | Q8_0        | 8.5                  | ~7.5 GB             |
 | Q5_K_M      | 5.7                  | ~5.0 GB             |
 | Q4_K_M      | 4.8                  | ~4.4 GB             |
 | Q3_K_M      | 3.9                  | ~3.5 GB             |
 
-FP16 serves as the lossless baseline. All other conditions are compared to it using
-paired bootstrap tests.
+FP16 (16.0 bpw) was excluded: the 15 GB GGUF exhausts the 16 GB VRAM budget when combined
+with KV-cache overhead. Q8_0 serves as the highest-quality k-quant reference; lower quant
+levels are compared to it using paired bootstrap tests.
 
 ### Tasks
 
@@ -100,9 +100,10 @@ The same prompt template (defined in `prompts.py`) was used across all quant lev
 
 - **Per-condition CI:** 10,000 bootstrap resamples over the 200 evaluations per
   (quant, task, seed) combination. Reported as 95% CI.
-- **Pairwise comparisons:** Paired bootstrap test — each quant level vs FP16
-  baseline — using the same 200-item score arrays. `mean_diff = mean(FP16 - quant)`;
-  positive values indicate FP16 is better. Seed fixed at 42 for all bootstrap calls.
+- **Pairwise comparisons:** Paired bootstrap test — each quant level vs Q8_0
+  (highest-quality k-quant reference) — using the same 200-item score arrays.
+  `mean_diff = mean(Q8_0 - quant)`; positive values indicate Q8_0 is better.
+  Seed fixed at 42 for all bootstrap calls.
 - **Seeds:** 3 seeds (`[0, 1, 2]`) vary only sample selection, not model evaluation.
   Greedy decoding is deterministic given a fixed model.
 
@@ -110,30 +111,29 @@ The same prompt template (defined in `prompts.py`) was used across all quant lev
 
 ## Results — Headline Chart
 
-![Accuracy vs bits-per-weight across three task types. Shaded bands are 95% CI from 10K bootstrap resamples. FP16 (16.0 bpw) is the lossless baseline.](results/headline_plot.png){width=100% fig-alt="Line chart showing accuracy vs bits-per-weight for GSM8K, TriviaQA, and Extraction tasks across five quantization levels. X-axis is log scale."}
+![Accuracy vs bits-per-weight across three task types. Shaded bands are 95% CI from 10K bootstrap resamples. Q8_0 (8.5 bpw) is the highest-quality k-quant reference.](results/headline_plot.png){width=100% fig-alt="Line chart showing accuracy vs bits-per-weight for GSM8K, TriviaQA, and Extraction tasks across four quantization levels (Q3_K_M through Q8_0). X-axis is log scale."}
 
 *[TBD — replace with narrative summary once run completes.]*
 Key observations from the chart above:
 
 - *[TBD]* — describe which task degrades first and at what quant level.
-- *[TBD]* — describe whether CIs overlap at Q4_K_M vs FP16 for each task.
+- *[TBD]* — describe whether CIs overlap at Q4_K_M vs Q8_0 for each task.
 - *[TBD]* — describe Q3_K_M behavior across tasks.
 
 ---
 
-## Results — Pairwise Differences (FP16 Baseline)
+## Results — Pairwise Differences (Q8_0 Baseline)
 
-All differences are FP16 minus quant-level accuracy; positive values mean FP16 is better.
+All differences are Q8_0 minus quant-level accuracy; positive values mean Q8_0 is better.
 95% CI from 10,000 paired bootstrap resamples (seed=42).
 
-| Quant level | GSM8K diff vs FP16      | TriviaQA diff vs FP16   | Extraction diff vs FP16 | p-value  |
+| Quant level | GSM8K diff vs Q8_0      | TriviaQA diff vs Q8_0   | Extraction diff vs Q8_0 | p-value  |
 |-------------|-------------------------|-------------------------|-------------------------|----------|
-| Q8_0        | *[TBD]*                 | *[TBD]*                 | *[TBD]*                 | *[TBD]*  |
 | Q5_K_M      | *[TBD]*                 | *[TBD]*                 | *[TBD]*                 | *[TBD]*  |
 | Q4_K_M      | *[TBD]*                 | *[TBD]*                 | *[TBD]*                 | *[TBD]*  |
 | Q3_K_M      | *[TBD]*                 | *[TBD]*                 | *[TBD]*                 | *[TBD]*  |
 
-*Table values will be filled in after the full run completes (~37 hours compute).
+*Table values will be filled in after the full run completes.
 Each p-value is from a two-sided paired bootstrap test.*
 
 ---
@@ -193,10 +193,11 @@ families is an open question (see Limitations).
    the full test set). The CIs in the headline chart reflect this — effects below
    ~3 percentage points may not reach statistical significance at n=200.
 
-5. **llama.cpp k-quants only.** The five quantization formats tested (FP16, Q8_0,
+5. **llama.cpp k-quants only.** The four quantization formats tested (Q8_0,
    Q5_K_M, Q4_K_M, Q3_K_M) are all llama.cpp k-quant variants. AWQ, GPTQ, and
    EXL2 use different compression strategies with different accuracy-size trade-offs.
-   This experiment does not characterize those formats.
+   This experiment does not characterize those formats. FP16 was excluded due to
+   VRAM constraints (15 GB model on a 16 GB card).
 
 ---
 
@@ -213,17 +214,17 @@ stored in `results/runs.sqlite` alongside each run's `experiment_id="001-quant-c
 ```bash
 # From repo root — reproduces the full experiment from scratch
 
-# Step 1: Download GGUFs (~34 GB total, one-time)
+# Step 1: Download GGUFs (~21 GB total: Q3_K_M through Q8_0; fp16 excluded)
 python models/download_ggufs.py
 
 # Step 2: Generate extraction dataset (~$0.50 OpenAI, one-time)
 python experiments/001-quant-cliff/generate_extraction.py
 
-# Step 3: Full inference run (~37 hours on RTX 4080 Super)
-python experiments/001-quant-cliff/run.py
+# Step 3: Full inference run (4 quant levels on RTX 4080 Super)
+uv run python experiments/001-quant-cliff/run.py
 
 # Step 4: Compute statistics and generate plots
-python experiments/001-quant-cliff/analyze.py
+uv run python experiments/001-quant-cliff/analyze.py
 ```
 
 The run is **resumable**: if interrupted, re-running `run.py` skips any

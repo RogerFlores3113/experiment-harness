@@ -26,15 +26,16 @@ logger = logging.getLogger(__name__)
 RESULTS_DIR = Path(__file__).parent / "results"
 PARQUET_PATH = RESULTS_DIR / "runs.parquet"
 
-# Ascending bpw order (aggressive -> lossless); used for x-axis left-to-right
-QUANT_ORDER = ["q3_k_m", "q4_k_m", "q5_k_m", "q8_0", "fp16"]
+# Ascending bpw order (aggressive -> best k-quant); used for x-axis left-to-right
+QUANT_ORDER = ["q3_k_m", "q4_k_m", "q5_k_m", "q8_0"]
 QUANT_BPW = {
-    "fp16": 16.0,
     "q8_0": 8.5,
     "q5_k_m": 5.7,
     "q4_k_m": 4.8,
     "q3_k_m": 3.9,
 }
+# Q8_0 is the highest-quality reference quant (fp16 excluded — exceeds VRAM budget)
+REFERENCE_QUANT = "q8_0"
 TASK_ORDER = ["gsm8k", "triviaqa", "extraction"]
 TASK_LABELS = {
     "gsm8k": "GSM8K (math)",
@@ -96,15 +97,15 @@ def _write_summary_csv(
 
 
 def _compute_paired_diffs(df: pl.DataFrame) -> None:
-    """Log paired bootstrap diffs for each quant vs FP16."""
+    """Log paired bootstrap diffs for each quant vs Q8_0 (highest-quality k-quant reference)."""
     for task in TASK_ORDER:
-        fp16_scores = df.filter((pl.col("quant_level") == "fp16") & (pl.col("task_type") == task))[
-            "score"
-        ].to_numpy()
-        if len(fp16_scores) == 0:
+        ref_scores = df.filter(
+            (pl.col("quant_level") == REFERENCE_QUANT) & (pl.col("task_type") == task)
+        )["score"].to_numpy()
+        if len(ref_scores) == 0:
             continue
         for quant in QUANT_ORDER:
-            if quant == "fp16":
+            if quant == REFERENCE_QUANT:
                 continue
             quant_scores = df.filter(
                 (pl.col("quant_level") == quant) & (pl.col("task_type") == task)
@@ -112,15 +113,15 @@ def _compute_paired_diffs(df: pl.DataFrame) -> None:
             if len(quant_scores) == 0:
                 continue
             # Align lengths if seeds differ (take min)
-            min_len = min(len(fp16_scores), len(quant_scores))
+            min_len = min(len(ref_scores), len(quant_scores))
             mean_diff, ci_low, ci_high, p_value = paired_bootstrap_diff(
-                fp16_scores[:min_len],
+                ref_scores[:min_len],
                 quant_scores[:min_len],
                 n_resamples=10_000,
                 seed=42,
             )
             logger.info(
-                "FP16 vs %s on %s: diff=%.3f [%.3f, %.3f] p=%.4f",
+                "Q8_0 vs %s on %s: diff=%.3f [%.3f, %.3f] p=%.4f",
                 quant,
                 task,
                 mean_diff,

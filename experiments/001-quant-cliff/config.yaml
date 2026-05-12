@@ -2,7 +2,6 @@ model_family: qwen2.5-7b-instruct
 models_dir: models/
 
 quants:
-  - { name: fp16,   file: Qwen2.5-7B-Instruct-f16.gguf,    bpw: 16.0 }
   - { name: q8_0,   file: Qwen2.5-7B-Instruct-Q8_0.gguf,   bpw: 8.5  }
   - { name: q5_k_m, file: Qwen2.5-7B-Instruct-Q5_K_M.gguf, bpw: 5.7  }
   - { name: q4_k_m, file: Qwen2.5-7B-Instruct-Q4_K_M.gguf, bpw: 4.8  }
