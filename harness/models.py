@@ -24,6 +24,17 @@ def make_openai_client(model: str) -> Callable[[str], str]:
     return generate
 
 
+def _cuda_available() -> bool:
+    """True only when libggml-cuda.so is present in the installed wheel."""
+    import importlib.util
+
+    spec = importlib.util.find_spec("llama_cpp")
+    if spec is None or spec.origin is None:
+        return False
+    lib_dir = Path(spec.origin).parent / "lib"
+    return any(p.name.startswith("libggml-cuda") for p in lib_dir.glob("libggml-cuda*.so*"))
+
+
 def make_llama_cpp_client(
     model_path: Path,
     n_gpu_layers: int = -1,
@@ -32,6 +43,14 @@ def make_llama_cpp_client(
 ) -> Callable[[str], str]:
     """Return a callable: prompt -> output text. Wraps llama-cpp-python."""
     from llama_cpp import Llama
+
+    if n_gpu_layers != 0 and not _cuda_available():
+        logger.warning(
+            "llama-cpp-python CPU-only wheel detected; overriding n_gpu_layers=%d → 0. "
+            "Run scripts/build-llama-cuda.sh after installing cuda-toolkit-12-4 for GPU.",
+            n_gpu_layers,
+        )
+        n_gpu_layers = 0
 
     llm = Llama(
         model_path=str(model_path),
