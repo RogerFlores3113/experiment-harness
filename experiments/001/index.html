@@ -6,8 +6,6 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="author" content="Rafael Flores">
-<meta name="dcterms.date" content="2026-05-12">
 
 <title>Quantization Quality Cliff: How Much Does Compression Cost? – LLM Evaluation Harness</title>
 <style>
@@ -160,7 +158,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#hypothesis" id="toc-hypothesis" class="nav-link active" data-scroll-target="#hypothesis">Hypothesis</a></li>
+  <li><a href="#tldr" id="toc-tldr" class="nav-link active" data-scroll-target="#tldr">TL;DR</a></li>
+  <li><a href="#hypothesis" id="toc-hypothesis" class="nav-link" data-scroll-target="#hypothesis">Hypothesis</a></li>
   <li><a href="#methodology" id="toc-methodology" class="nav-link" data-scroll-target="#methodology">Methodology</a>
   <ul class="collapse">
   <li><a href="#model" id="toc-model" class="nav-link" data-scroll-target="#model">Model</a></li>
@@ -196,19 +195,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <div class="quarto-title-meta">
 
-    <div>
-    <div class="quarto-title-meta-heading">Author</div>
-    <div class="quarto-title-meta-contents">
-             <p>Rafael Flores </p>
-          </div>
-  </div>
     
-    <div>
-    <div class="quarto-title-meta-heading">Published</div>
-    <div class="quarto-title-meta-contents">
-      <p class="date">May 12, 2026</p>
-    </div>
-  </div>
   
     
   </div>
@@ -218,12 +205,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
+<p>I kept seeing “Q4 is fine” repeated as folklore and wanted to actually check it on my own GPU. So I ran Qwen2.5-7B at four k-quant levels on three different tasks — and pre-registered a guess about which task would break first. The guess was wrong, which is the fun part.</p>
+<section id="tldr" class="level2">
+<h2 class="anchored" data-anchor-id="tldr">TL;DR</h2>
 <ul>
 <li><strong>The pre-registered hypothesis was falsified.</strong> Math (GSM8K) did <em>not</em> degrade earlier or more sharply than factual QA. GSM8K was essentially flat across Q8_0 → Q3_K_M (0.905 → 0.885, no pairwise comparison reached significance). TriviaQA produced the <em>only</em> statistically significant quality drop, at Q3_K_M (−3.2pp vs Q8_0, 95% CI [0.8, 5.7], p=0.011).</li>
 <li><strong>“Q4 is fine” is supported on 2 of 3 tasks tested.</strong> Q4_K_M is statistically indistinguishable from Q8_0 on reasoning (GSM8K, diff = 0.000), factual QA (TriviaQA, diff = +1.2pp, p=0.24), and structured extraction (diff = −0.1pp, p=0.79). The only cliff observed is between Q4_K_M and Q3_K_M, and only on TriviaQA.</li>
 <li><strong>Structured extraction (3-field F1: name, category, urgency) is also flat across quants</strong> at ~61% — the model handles JSON generation equivalently well at every quant level we tested. Free-form <code>requested_action</code> was excluded from grading because the gold is paraphrased prose with no canonical string to target (see Limitations).</li>
 </ul>
 <hr>
+</section>
 <section id="hypothesis" class="level2">
 <h2 class="anchored" data-anchor-id="hypothesis">Hypothesis</h2>
 <p><strong>Pre-registered before running the experiment:</strong></p>
@@ -376,7 +367,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="discussion">Discussion</h2>
 <section id="did-the-hypothesis-hold" class="level3">
 <h3 class="anchored" data-anchor-id="did-the-hypothesis-hold">Did the hypothesis hold?</h3>
-<p><strong>No.</strong> The pre-registered hypothesis predicted that math reasoning would degrade earlier and more sharply than factual QA. The data show the opposite: GSM8K accuracy was the <em>most</em> stable across the quantization range (0.905 → 0.885, no significant pairwise diff), while TriviaQA produced the <em>only</em> statistically significant quality drop (Q3_K_M: −3.2pp, p=0.012). One plausible post-hoc explanation is that chain-of-thought on GSM8K is self-correcting — the model has many opportunities to recover from a slightly noisier weight matrix — whereas single-pass factual recall on TriviaQA fails or succeeds in one shot. But this is speculation; pre-registering it and testing on a different model family is the next step, not a conclusion from this experiment.</p>
+<p><strong>No.</strong> The pre-registered hypothesis predicted that math reasoning would degrade earlier and more sharply than factual QA. The data show the opposite: GSM8K accuracy was the <em>most</em> stable across the quantization range (0.905 → 0.885, no significant pairwise diff), while TriviaQA produced the <em>only</em> statistically significant quality drop (Q3_K_M: −3.2pp, p=0.011). One plausible post-hoc explanation is that chain-of-thought on GSM8K is self-correcting — the model has many opportunities to recover from a slightly noisier weight matrix — whereas single-pass factual recall on TriviaQA fails or succeeds in one shot. But this is speculation; pre-registering it and testing on a different model family is the next step, not a conclusion from this experiment.</p>
 </section>
 <section id="the-q4-is-fine-folklore" class="level3">
 <h3 class="anchored" data-anchor-id="the-q4-is-fine-folklore">The “Q4 is fine” folklore</h3>
@@ -394,7 +385,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><p><strong>One model family.</strong> Results are specific to Qwen 2.5 7B Instruct. The quantization sensitivity of Llama 3, Mistral, or Gemma families may differ — their training regimes, architecture choices, and weight distributions are different. Do not generalize this cliff location to other models without measuring.</p></li>
 <li><p><strong>Three task types.</strong> GSM8K, TriviaQA, and structured extraction cover reasoning, retrieval, and instruction-following respectively, but many practically important task types are untested: code generation, summarization, multi-turn dialogue, long-document understanding. The cliff may fall at different places for these.</p></li>
 <li><p><strong>Greedy decoding only.</strong> All inferences used <code>temperature=0.0</code>. Sampling-based decoding (higher temperature, nucleus sampling) might smooth some cliff effects by averaging across multiple generation paths — or might amplify them. We do not know.</p></li>
-<li><p><strong>n=600 per (quant, task) cell</strong> (200 samples × 3 seeds). Sufficient to detect moderate effects but not small ones — effects below ~2 percentage points generally do not reach statistical significance at this sample size. The TriviaQA Q3_K_M drop (−3.2pp, p=0.012) is right at the edge of what this experiment can resolve.</p></li>
+<li><p><strong>n=600 per (quant, task) cell</strong> (200 samples × 3 seeds). Sufficient to detect moderate effects but not small ones — effects below ~2 percentage points generally do not reach statistical significance at this sample size. The TriviaQA Q3_K_M drop (−3.2pp, p=0.011) is right at the edge of what this experiment can resolve.</p></li>
 <li><p><strong>llama.cpp k-quants only.</strong> The four quantization formats tested (Q8_0, Q5_K_M, Q4_K_M, Q3_K_M) are all llama.cpp k-quant variants. AWQ, GPTQ, and EXL2 use different compression strategies with different accuracy-size trade-offs. This experiment does not characterize those formats. FP16 was excluded due to VRAM constraints (15 GB model on a 16 GB card).</p></li>
 <li><p><strong>Extraction graded on 3 of 4 fields.</strong> The grader scores <code>customer_name</code>, <code>issue_category</code>, and <code>urgency</code> — fields with canonical short-string answers. The fourth field, <code>requested_action</code>, is excluded: the gold is a paraphrased prose summary generated by GPT-4o-mini at dataset-build time, with no canonical string for an exact-match grader to target. A semantic-similarity grader (sentence embedding cosine, or an LLM judge) would be needed to score it meaningfully, and is left to follow-up work. This means the extraction result in this writeup speaks to <em>constrained-vocabulary</em> JSON output (categorical and numeric fields), not to free-form generated text inside a JSON envelope.</p></li>
 <li><p><strong>Grader v1 was buggy; results above use grader v2.</strong> The initial scorer</p>

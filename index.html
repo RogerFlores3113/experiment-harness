@@ -154,29 +154,29 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>Three rigorous LLM experiments with properly computed confidence intervals and published writeups — demonstrating the methodology most AI engineer portfolios lack.</p>
-<p><strong><a href="https://experiments.rogerflores.dev/">View the live site</a></strong></p>
+<p>Hi, I’m Roger. Here are some experiments I’ve run on LLMs running on my own machine, for fun.</p>
+<p>Each one started as a question I was curious about, ran on an RTX 4080 Super in my basement, and ended with a writeup I tried to keep honest — bootstrap CIs, paired tests, and limitations included.</p>
 <section id="experiments" class="level2">
 <h2 class="anchored" data-anchor-id="experiments">Experiments</h2>
 <section id="exp-001-quantization-cliff" class="level3">
 <h3 class="anchored" data-anchor-id="exp-001-quantization-cliff"><a href="./experiments/001/index.html">Exp 001: Quantization Cliff</a></h3>
 <ul>
-<li>Qwen2.5-7B-Instruct evaluated across four llama.cpp k-quants (Q3_K_M through Q8_0) on math, factual QA, and structured extraction (n=600 per cell)</li>
-<li>“Q4 is fine” holds: Q4_K_M is statistically indistinguishable from Q8_0 on all three tasks. The only significant cliff is TriviaQA at Q3_K_M (−3.2pp vs Q8_0, p=0.011)</li>
+<li>Qwen2.5-7B-Instruct across four llama.cpp k-quants (Q3_K_M → Q8_0) on math, factual QA, and structured extraction (n=600 per cell).</li>
+<li>“Q4 is fine” mostly holds. The only significant cliff: TriviaQA at Q3_K_M (−3.2pp vs Q8_0, p=0.011). The pre-registered guess that math would crack first was wrong — math was the most stable of the three.</li>
 </ul>
 </section>
 <section id="exp-002-lora-vs-api" class="level3">
 <h3 class="anchored" data-anchor-id="exp-002-lora-vs-api"><a href="./experiments/002/index.html">Exp 002: LoRA vs API</a></h3>
 <ul>
-<li>LoRA fine-tuned Qwen2.5-1.5B beats gpt-5.4-mini zero-shot by +0.214 F1 (p=0.0001)</li>
-<li>Break-even ~19M inferences at 2026 pricing</li>
+<li>LoRA-tuned Qwen2.5-1.5B beats gpt-5.4-mini zero-shot by +0.215 F1 (p=0.0001) on a 6-field email extraction task.</li>
+<li>The cost story turned out to be the inverse of the usual pitch: break-even is ~19M inferences at 2026 pricing. Fine-tune for accuracy, not pennies.</li>
 </ul>
 </section>
 <section id="exp-003-layer-probes" class="level3">
 <h3 class="anchored" data-anchor-id="exp-003-layer-probes"><a href="./experiments/003/index.html">Exp 003: Layer Probes</a></h3>
 <ul>
-<li>Token embeddings (layer 0) already capture 95% of best probe accuracy (70.0% vs 73.1%)</li>
-<li>Refusal is primarily lexical; transformer layers add little discriminative signal</li>
+<li>Linear probes on every layer of Qwen2.5-1.5B-Instruct, predicting whether the model will refuse a prompt.</li>
+<li>The token embeddings alone (layer 0) already capture 95% of the best probe accuracy (69.8% vs peak 73.1%). Refusal looks mostly lexical — the transformer layers barely move the needle.</li>
 </ul>
 
 

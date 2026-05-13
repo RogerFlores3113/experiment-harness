@@ -6,8 +6,6 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="author" content="Rafael Flores">
-<meta name="dcterms.date" content="2026-05-11">
 
 <title>Experiment 002: LoRA Fine-Tuning vs.&nbsp;API Baselines – LLM Evaluation Harness</title>
 <style>
@@ -216,19 +214,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <div class="quarto-title-meta">
 
-    <div>
-    <div class="quarto-title-meta-heading">Author</div>
-    <div class="quarto-title-meta-contents">
-             <p>Rafael Flores </p>
-          </div>
-  </div>
     
-    <div>
-    <div class="quarto-title-meta-heading">Published</div>
-    <div class="quarto-title-meta-contents">
-      <p class="date">May 11, 2026</p>
-    </div>
-  </div>
   
     
   </div>
@@ -238,6 +224,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
+<p>The recurring startup question — <em>should we fine-tune, or just call the API?</em> — kept showing up in conversations, and the usual answer is hand-waving. So I ran the actual experiment on a task I cared about (structured extraction from support emails), fine-tuned a tiny 1.5B model, and put it head-to-head with two flavors of <code>gpt-5.4-mini</code> and one of <code>gpt-5.4-nano</code>. The accuracy result was bigger than I expected. The cost result was the opposite of the usual pitch.</p>
 <section id="hypothesis" class="level2">
 <h2 class="anchored" data-anchor-id="hypothesis">Hypothesis</h2>
 <blockquote class="blockquote">
@@ -341,7 +328,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p><strong>Best config selected:</strong> <code>r=16, lr=2e-4</code> (val F1 = 0.805 on the 100-example slice).</p>
-<p>Sanity run (100 steps): loss <strong>1.4627 → 0.0925</strong> (monotone decreasing; valid JSON emitted at step 100). Final 3-seed val losses converged to 0.0880, 0.0880, 0.0890 — tight seed agreement.</p>
+<p>Sanity run (100 steps): loss <strong>1.4627 → 0.0925</strong> (monotone decreasing; valid JSON emitted at step 100). Final 3-seed val losses converged to 0.0886, 0.0880, 0.0890 — tight seed agreement.</p>
 </section>
 <section id="api-baselines" class="level3">
 <h3 class="anchored" data-anchor-id="api-baselines">API Baselines</h3>
@@ -378,7 +365,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="comparison-table" class="level3">
 <h3 class="anchored" data-anchor-id="comparison-table">Comparison Table</h3>
-<div id="2f40d66a" class="cell" data-execution_count="1">
+<div id="266db4db" class="cell" data-execution_count="1">
 <div class="cell-output cell-output-display" data-execution_count="1">
 <div>
 
