@@ -1,14 +1,16 @@
 ---
 title: "Quantization Quality Cliff: How Much Does Compression Cost?"
 subtitle: "Experiment 001 — Qwen2.5-7B-Instruct across Q8_0, Q5_K_M, Q4_K_M, Q3_K_M"
-author: "Rafael Flores"
-date: today
 format:
   html:
     toc: true
     code-fold: true
     fig-cap-location: bottom
 ---
+
+I kept seeing "Q4 is fine" repeated as folklore and wanted to actually check it on my own GPU. So I ran Qwen2.5-7B at four k-quant levels on three different tasks — and pre-registered a guess about which task would break first. The guess was wrong, which is the fun part.
+
+## TL;DR
 
 - **The pre-registered hypothesis was falsified.** Math (GSM8K) did *not* degrade earlier or more sharply than factual QA. GSM8K was essentially flat across Q8_0 → Q3_K_M (0.905 → 0.885, no pairwise comparison reached significance). TriviaQA produced the *only* statistically significant quality drop, at Q3_K_M (−3.2pp vs Q8_0, 95% CI [0.8, 5.7], p=0.011).
 - **"Q4 is fine" is supported on 2 of 3 tasks tested.** Q4_K_M is statistically indistinguishable from Q8_0 on reasoning (GSM8K, diff = 0.000), factual QA (TriviaQA, diff = +1.2pp, p=0.24), and structured extraction (diff = −0.1pp, p=0.79). The only cliff observed is between Q4_K_M and Q3_K_M, and only on TriviaQA.
@@ -144,7 +146,7 @@ All differences are Q8_0 minus quant-level accuracy; positive values mean Q8_0 i
 and more sharply than factual QA. The data show the opposite: GSM8K accuracy was the
 *most* stable across the quantization range (0.905 → 0.885, no significant pairwise
 diff), while TriviaQA produced the *only* statistically significant quality drop
-(Q3_K_M: −3.2pp, p=0.012). One plausible post-hoc explanation is that chain-of-thought
+(Q3_K_M: −3.2pp, p=0.011). One plausible post-hoc explanation is that chain-of-thought
 on GSM8K is self-correcting — the model has many opportunities to recover from a
 slightly noisier weight matrix — whereas single-pass factual recall on TriviaQA fails
 or succeeds in one shot. But this is speculation; pre-registering it and testing on a
@@ -197,7 +199,7 @@ can be re-run on Llama 3 or Mistral with a one-line config change.
 4. **n=600 per (quant, task) cell** (200 samples × 3 seeds). Sufficient to detect
    moderate effects but not small ones — effects below ~2 percentage points generally
    do not reach statistical significance at this sample size. The TriviaQA Q3_K_M
-   drop (−3.2pp, p=0.012) is right at the edge of what this experiment can resolve.
+   drop (−3.2pp, p=0.011) is right at the edge of what this experiment can resolve.
 
 5. **llama.cpp k-quants only.** The four quantization formats tested (Q8_0,
    Q5_K_M, Q4_K_M, Q3_K_M) are all llama.cpp k-quant variants. AWQ, GPTQ, and

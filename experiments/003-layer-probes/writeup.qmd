@@ -1,8 +1,6 @@
 ---
 title: "Layer-wise Linear Probes: Where Does Qwen2.5-1.5B Decide to Refuse?"
 subtitle: "Experiment 003 — Refusal Classification Probes Across All 29 Hidden States"
-author: "Rafael Flores"
-date: today
 format:
   html:
     toc: true
@@ -14,6 +12,8 @@ execute:
   echo: false
   warning: false
 ---
+
+This one started from a half-formed intuition: when a small instruct-tuned model refuses a prompt, *when* in its forward pass does the refusal decision actually happen? I trained linear probes on the residual stream at every layer of Qwen2.5-1.5B-Instruct and looked at where refusal first becomes linearly decodable. The answer surprised me — it's earlier than I'd guessed.
 
 ## TL;DR
 
