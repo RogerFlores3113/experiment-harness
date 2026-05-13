@@ -72,9 +72,15 @@ ul.task-list li input[type="checkbox"] {
 }</script>
 
 
+<meta property="og:title" content="LLM Evaluation Harness">
+<meta property="og:description" content="Local LLM experiments by Roger Flores — quantization, LoRA fine-tuning, and layer probes with bootstrap CIs and pre-registered hypotheses.">
+<meta property="og:site_name" content="LLM Evaluation Harness">
+<meta name="twitter:title" content="LLM Evaluation Harness">
+<meta name="twitter:description" content="Local LLM experiments by Roger Flores — quantization, LoRA fine-tuning, and layer probes with bootstrap CIs and pre-registered hypotheses.">
+<meta name="twitter:card" content="summary">
 </head>
 
-<body class="nav-fixed quarto-light">
+<body class="nav-fixed fullcontent quarto-light">
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
@@ -108,6 +114,17 @@ ul.task-list li input[type="checkbox"] {
 <span class="menu-text">Exp 003: Layer Probes</span></a>
   </li>  
 </ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/RogerFlores3113/experiment-harness"> <i class="bi bi-github" role="img" aria-label="GitHub repo">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://rogerflores.dev"> 
+<span class="menu-text">← Back to rogerflores.dev</span></a>
+  </li>  
+</ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
@@ -118,20 +135,7 @@ ul.task-list li input[type="checkbox"] {
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#experiments" id="toc-experiments" class="nav-link active" data-scroll-target="#experiments">Experiments</a>
-  <ul class="collapse">
-  <li><a href="#exp-001-quantization-cliff" id="toc-exp-001-quantization-cliff" class="nav-link" data-scroll-target="#exp-001-quantization-cliff">Exp 001: Quantization Cliff</a></li>
-  <li><a href="#exp-002-lora-vs-api" id="toc-exp-002-lora-vs-api" class="nav-link" data-scroll-target="#exp-002-lora-vs-api">Exp 002: LoRA vs API</a></li>
-  <li><a href="#exp-003-layer-probes" id="toc-exp-003-layer-probes" class="nav-link" data-scroll-target="#exp-003-layer-probes">Exp 003: Layer Probes</a></li>
-  </ul></li>
-  </ul>
-</nav>
-    </div>
+    
 <!-- main -->
 <main class="content" id="quarto-document-content">
 
@@ -155,28 +159,27 @@ ul.task-list li input[type="checkbox"] {
 
 
 <p>Hi, I’m Roger. Here are some experiments I’ve run on LLMs running on my own machine, for fun.</p>
-<p>Each one started as a question I was curious about, ran on an RTX 4080 Super in my basement, and ended with a writeup I tried to keep honest — bootstrap CIs, paired tests, and limitations included.</p>
 <section id="experiments" class="level2">
 <h2 class="anchored" data-anchor-id="experiments">Experiments</h2>
 <section id="exp-001-quantization-cliff" class="level3">
 <h3 class="anchored" data-anchor-id="exp-001-quantization-cliff"><a href="./experiments/001/index.html">Exp 001: Quantization Cliff</a></h3>
 <ul>
 <li>Qwen2.5-7B-Instruct across four llama.cpp k-quants (Q3_K_M → Q8_0) on math, factual QA, and structured extraction (n=600 per cell).</li>
-<li>“Q4 is fine” mostly holds. The only significant cliff: TriviaQA at Q3_K_M (−3.2pp vs Q8_0, p=0.011). The pre-registered guess that math would crack first was wrong — math was the most stable of the three.</li>
+<li>“Q4 is fine” mostly holds. Only significant cliff: TriviaQA at Q3_K_M (−3.2pp vs Q8_0, p=0.011).</li>
 </ul>
 </section>
 <section id="exp-002-lora-vs-api" class="level3">
 <h3 class="anchored" data-anchor-id="exp-002-lora-vs-api"><a href="./experiments/002/index.html">Exp 002: LoRA vs API</a></h3>
 <ul>
 <li>LoRA-tuned Qwen2.5-1.5B beats gpt-5.4-mini zero-shot by +0.215 F1 (p=0.0001) on a 6-field email extraction task.</li>
-<li>The cost story turned out to be the inverse of the usual pitch: break-even is ~19M inferences at 2026 pricing. Fine-tune for accuracy, not pennies.</li>
+<li>Cost story is the inverse of the usual pitch: break-even ~19M inferences at 2026 pricing.</li>
 </ul>
 </section>
 <section id="exp-003-layer-probes" class="level3">
 <h3 class="anchored" data-anchor-id="exp-003-layer-probes"><a href="./experiments/003/index.html">Exp 003: Layer Probes</a></h3>
 <ul>
 <li>Linear probes on every layer of Qwen2.5-1.5B-Instruct, predicting whether the model will refuse a prompt.</li>
-<li>The token embeddings alone (layer 0) already capture 95% of the best probe accuracy (69.8% vs peak 73.1%). Refusal looks mostly lexical — the transformer layers barely move the needle.</li>
+<li>Token embeddings alone (layer 0) capture 95% of the best probe accuracy (69.8% vs peak 73.1%). Refusal looks mostly lexical.</li>
 </ul>
 
 

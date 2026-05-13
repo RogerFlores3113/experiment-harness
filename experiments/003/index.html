@@ -136,6 +136,20 @@ window.Quarto = {
 };
 </script>
 
+<meta property="og:title" content="Layer-wise Linear Probes: Where Does Qwen2.5-1.5B Decide to Refuse? – LLM Evaluation Harness">
+<meta property="og:description" content="Experiment 003 — Refusal Classification Probes Across All 29 Hidden States">
+<meta property="og:image" content="https://experiments.rogerflores.dev/experiments/003/results/sanity_checks.png">
+<meta property="og:site_name" content="LLM Evaluation Harness">
+<meta property="og:image:alt" content="Line chart with three conditions: main probes (blue, 65–73%), random labels (red, ~59%), random vectors (green, ~60%). Chance dashed line at 50%.">
+<meta property="og:image:height" content="944">
+<meta property="og:image:width" content="1562">
+<meta name="twitter:title" content="Layer-wise Linear Probes: Where Does Qwen2.5-1.5B Decide to Refuse? – LLM Evaluation Harness">
+<meta name="twitter:description" content="Experiment 003 — Refusal Classification Probes Across All 29 Hidden States">
+<meta name="twitter:image" content="https://experiments.rogerflores.dev/experiments/003/results/sanity_checks.png">
+<meta name="twitter:image:alt" content="Line chart with three conditions: main probes (blue, 65–73%), random labels (red, ~59%), random vectors (green, ~60%). Chance dashed line at 50%.">
+<meta name="twitter:image-height" content="944">
+<meta name="twitter:image-width" content="1562">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-fixed quarto-light">
@@ -170,6 +184,17 @@ window.Quarto = {
   <li class="nav-item">
     <a class="nav-link active" href="../../experiments/003/index.html" aria-current="page"> 
 <span class="menu-text">Exp 003: Layer Probes</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/RogerFlores3113/experiment-harness"> <i class="bi bi-github" role="img" aria-label="GitHub repo">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://rogerflores.dev"> 
+<span class="menu-text">← Back to rogerflores.dev</span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -245,12 +270,11 @@ window.Quarto = {
 </header>
 
 
-<p>This one started from a half-formed intuition: when a small instruct-tuned model refuses a prompt, <em>when</em> in its forward pass does the refusal decision actually happen? I trained linear probes on the residual stream at every layer of Qwen2.5-1.5B-Instruct and looked at where refusal first becomes linearly decodable. The answer surprised me — it’s earlier than I’d guessed.</p>
 <section id="tldr" class="level2">
 <h2 class="anchored" data-anchor-id="tldr">TL;DR</h2>
 <ul>
 <li>Trained logistic regression probes on the last-token hidden state at every layer of Qwen2.5-1.5B-Instruct (29 hidden states: embedding + 28 transformer blocks) to predict whether the model will refuse a request.</li>
-<li><strong>The token embeddings alone (layer 0) already capture 95% of the best probe accuracy (70.0% vs peak 73.1% at layer 1).</strong> Refusal signal is primarily lexical — the harmful words in the prompt drive the decision more than any transformer-level contextual processing.</li>
+<li><strong>The token embeddings alone (layer 0) already capture 95% of the best probe accuracy (69.8% vs peak 73.1% at layer 1).</strong> Refusal signal is primarily lexical — the harmful words in the prompt drive the decision more than any transformer-level contextual processing.</li>
 <li>Implication: for this model, linear steering interventions at deep layers may not meaningfully shift the refusal decision; the signal is already committed at the embedding level.</li>
 </ul>
 <hr>
@@ -460,10 +484,6 @@ window.Quarto = {
 <section id="reproducibility" class="level2">
 <h2 class="anchored" data-anchor-id="reproducibility">Reproducibility</h2>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 61%">
-<col style="width: 38%">
-</colgroup>
 <thead>
 <tr class="header">
 <th>Parameter</th>
@@ -477,7 +497,7 @@ window.Quarto = {
 </tr>
 <tr class="even">
 <td>Model commit SHA</td>
-<td>[fill in: <code>python -c "from transformers import AutoConfig; c = AutoConfig.from_pretrained('Qwen/Qwen2.5-1.5B-Instruct'); print(c._commit_hash)"</code>]</td>
+<td><code>989aa7980e4cf806f80c7fef2b1adb7bc71aa306</code></td>
 </tr>
 <tr class="odd">
 <td>torch</td>
@@ -517,7 +537,11 @@ window.Quarto = {
 </tr>
 <tr class="even">
 <td>Git SHA</td>
-<td>[fill in at render time: <code>git rev-parse HEAD</code>]</td>
+<td><a href="https://github.com/RogerFlores3113/experiment-harness/tree/v1.0"><code>v1.0</code> / <code>82f1b59</code></a></td>
+</tr>
+<tr class="odd">
+<td>Config hash</td>
+<td><code>36d4bcbb74f2c7df</code></td>
 </tr>
 </tbody>
 </table>

@@ -61,7 +61,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </style>
 
 
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
 <script src="../../site_libs/quarto-nav/headroom.min.js"></script>
 <script src="../../site_libs/clipboard/clipboard.min.js"></script>
 <script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
@@ -105,11 +105,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
-<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
-
-<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
 
 
+<meta property="og:title" content="Experiment 002: LoRA Fine-Tuning vs.&nbsp;API Baselines – LLM Evaluation Harness">
+<meta property="og:description" content="When does fine-tuning a small open model beat calling gpt-5.4-mini?">
+<meta property="og:image" content="https://experiments.rogerflores.dev/experiments/002/results/headline_plot.png">
+<meta property="og:site_name" content="LLM Evaluation Harness">
+<meta property="og:image:height" content="955">
+<meta property="og:image:width" content="1698">
+<meta name="twitter:title" content="Experiment 002: LoRA Fine-Tuning vs.&nbsp;API Baselines – LLM Evaluation Harness">
+<meta name="twitter:description" content="When does fine-tuning a small open model beat calling gpt-5.4-mini?">
+<meta name="twitter:image" content="https://experiments.rogerflores.dev/experiments/002/results/headline_plot.png">
+<meta name="twitter:image-height" content="955">
+<meta name="twitter:image-width" content="1698">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body class="nav-fixed quarto-light">
@@ -146,6 +155,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span class="menu-text">Exp 003: Layer Probes</span></a>
   </li>  
 </ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/RogerFlores3113/experiment-harness"> <i class="bi bi-github" role="img" aria-label="GitHub repo">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://rogerflores.dev"> 
+<span class="menu-text">← Back to rogerflores.dev</span></a>
+  </li>  
+</ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
@@ -161,7 +181,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#hypothesis" id="toc-hypothesis" class="nav-link active" data-scroll-target="#hypothesis">Hypothesis</a></li>
+  <li><a href="#tldr" id="toc-tldr" class="nav-link active" data-scroll-target="#tldr">TL;DR</a></li>
+  <li><a href="#hypothesis" id="toc-hypothesis" class="nav-link" data-scroll-target="#hypothesis">Hypothesis</a></li>
   <li><a href="#dataset" id="toc-dataset" class="nav-link" data-scroll-target="#dataset">Dataset and Contamination Check</a>
   <ul class="collapse">
   <li><a href="#task" id="toc-task" class="nav-link" data-scroll-target="#task">Task</a></li>
@@ -224,7 +245,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>The recurring startup question — <em>should we fine-tune, or just call the API?</em> — kept showing up in conversations, and the usual answer is hand-waving. So I ran the actual experiment on a task I cared about (structured extraction from support emails), fine-tuned a tiny 1.5B model, and put it head-to-head with two flavors of <code>gpt-5.4-mini</code> and one of <code>gpt-5.4-nano</code>. The accuracy result was bigger than I expected. The cost result was the opposite of the usual pitch.</p>
+<section id="tldr" class="level2">
+<h2 class="anchored" data-anchor-id="tldr">TL;DR</h2>
+<ul>
+<li>LoRA-tuned Qwen2.5-1.5B beats <code>gpt-5.4-mini</code> zero-shot by <strong>+0.215 field-F1</strong> (95% CI [+0.197, +0.232], p=0.0001) on 6-field structured extraction from synthetic customer-support emails.</li>
+<li>Strict all-fields-correct rate: <strong>9.4% (LoRA) vs 0.0% (all three API baselines)</strong>. Format conformance is the bottleneck for the APIs, not in-context coverage — few-shot prompting added only +0.08 pp.</li>
+<li><strong>The cost clause of H1 fails.</strong> Per-call savings vs <code>gpt-5.4-mini</code> are ~$0.063 per 1K, so $1,200 of training-time amortizes only at ~19M inferences (~5 years at 10K/day). Fine-tune for accuracy/latency-tail/data-locality, not pennies.</li>
+</ul>
+<hr>
+</section>
 <section id="hypothesis" class="level2">
 <h2 class="anchored" data-anchor-id="hypothesis">Hypothesis</h2>
 <blockquote class="blockquote">
@@ -365,76 +394,87 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="comparison-table" class="level3">
 <h3 class="anchored" data-anchor-id="comparison-table">Comparison Table</h3>
-<div id="266db4db" class="cell" data-execution_count="1">
-<div class="cell-output cell-output-display" data-execution_count="1">
-<div>
-
-
-<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<p><strong>Accuracy</strong> (n=300 test examples; 95% bootstrap CI from 10K resamples, seed=0):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 28%">
+<col style="width: 21%">
+<col style="width: 28%">
+</colgroup>
 <thead>
 <tr class="header">
-<th data-quarto-table-cell-role="th"></th>
-<th data-quarto-table-cell-role="th">condition</th>
-<th data-quarto-table-cell-role="th">mean_field_f1</th>
-<th data-quarto-table-cell-role="th">ci_low</th>
-<th data-quarto-table-cell-role="th">ci_high</th>
-<th data-quarto-table-cell-role="th">valid_json_rate</th>
-<th data-quarto-table-cell-role="th">strict_all_correct</th>
-<th data-quarto-table-cell-role="th">latency_p50_sec</th>
-<th data-quarto-table-cell-role="th">cost_per_1k_usd</th>
+<th>Condition</th>
+<th style="text-align: right;">Field F1</th>
+<th>95% CI</th>
+<th style="text-align: right;">Strict all-correct</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<th data-quarto-table-cell-role="th">0</th>
-<td>lora (Qwen2.5-1.5B, best config x 3 seeds)</td>
-<td>0.766296</td>
-<td>0.752746</td>
-<td>0.779259</td>
-<td>1.0</td>
-<td>0.094444</td>
-<td>1.879498</td>
-<td>0.0300</td>
+<td>LoRA (Qwen2.5-1.5B, best config × 3 seeds)</td>
+<td style="text-align: right;"><strong>0.766</strong></td>
+<td>[0.753, 0.779]</td>
+<td style="text-align: right;">9.4%</td>
 </tr>
 <tr class="even">
-<th data-quarto-table-cell-role="th">1</th>
-<td>gpt-5.4-mini_few_shot_5</td>
-<td>0.552574</td>
-<td>0.535574</td>
-<td>0.569352</td>
-<td>1.0</td>
-<td>0.000000</td>
-<td>1.332490</td>
-<td>0.1530</td>
+<td>gpt-5.4-mini few-shot (5-shot)</td>
+<td style="text-align: right;">0.553</td>
+<td>[0.536, 0.569]</td>
+<td style="text-align: right;">0.0%</td>
 </tr>
 <tr class="odd">
-<th data-quarto-table-cell-role="th">2</th>
-<td>gpt-5.4-mini_zero_shot</td>
-<td>0.551741</td>
-<td>0.534925</td>
-<td>0.567926</td>
-<td>1.0</td>
-<td>0.000000</td>
-<td>1.334381</td>
-<td>0.0930</td>
+<td>gpt-5.4-mini zero-shot</td>
+<td style="text-align: right;">0.552</td>
+<td>[0.535, 0.568]</td>
+<td style="text-align: right;">0.0%</td>
 </tr>
 <tr class="even">
-<th data-quarto-table-cell-role="th">3</th>
-<td>gpt-5.4-nano_zero_shot</td>
-<td>0.549056</td>
-<td>0.531869</td>
-<td>0.566019</td>
-<td>1.0</td>
-<td>0.000000</td>
-<td>1.183445</td>
-<td>0.0465</td>
+<td>gpt-5.4-nano zero-shot</td>
+<td style="text-align: right;">0.549</td>
+<td>[0.532, 0.566]</td>
+<td style="text-align: right;">0.0%</td>
 </tr>
 </tbody>
 </table>
-
-</div>
-</div>
-</div>
+<p><strong>Cost &amp; latency:</strong></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Condition</th>
+<th style="text-align: right;">Cost / 1K</th>
+<th style="text-align: right;">Latency p50</th>
+<th style="text-align: right;">Paired p-value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>LoRA (local, RTX 4080 Super)</td>
+<td style="text-align: right;">$0.030</td>
+<td style="text-align: right;">1.88 s</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr class="even">
+<td>gpt-5.4-mini few-shot (5-shot)</td>
+<td style="text-align: right;">$0.153</td>
+<td style="text-align: right;">1.33 s</td>
+<td style="text-align: right;">0.0001</td>
+</tr>
+<tr class="odd">
+<td>gpt-5.4-mini zero-shot</td>
+<td style="text-align: right;">$0.093</td>
+<td style="text-align: right;">1.33 s</td>
+<td style="text-align: right;">0.0001</td>
+</tr>
+<tr class="even">
+<td>gpt-5.4-nano zero-shot</td>
+<td style="text-align: right;">$0.047</td>
+<td style="text-align: right;">1.18 s</td>
+<td style="text-align: right;">0.0001</td>
+</tr>
+</tbody>
+</table>
+<p>Valid-JSON rate was 100% across all four conditions, so the column is omitted from these tables.</p>
 </section>
 <section id="key-findings" class="level3">
 <h3 class="anchored" data-anchor-id="key-findings">Key Findings</h3>
@@ -587,10 +627,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> eval_local.py <span class="at">--all</span>                <span class="co"># local inference, all seeds</span></span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> analyze.py                         <span class="co"># bootstrap CIs, paired tests, plots</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 61%">
-<col style="width: 38%">
-</colgroup>
 <thead>
 <tr class="header">
 <th>Parameter</th>
@@ -600,11 +636,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td>Git SHA</td>
-<td>(filled at render time in Phase 5)</td>
+<td><a href="https://github.com/RogerFlores3113/experiment-harness/tree/v1.0"><code>v1.0</code> / <code>82f1b59</code></a></td>
 </tr>
 <tr class="even">
 <td>Config hash</td>
-<td>(filled at render time in Phase 5 from harness.config.hash_config)</td>
+<td><code>d5c8d543d5a41bfc</code></td>
 </tr>
 <tr class="odd">
 <td>Base model</td>
