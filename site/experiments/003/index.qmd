@@ -13,15 +13,13 @@ execute:
   warning: false
 ---
 
-This one started from a half-formed intuition: when a small instruct-tuned model refuses a prompt, *when* in its forward pass does the refusal decision actually happen? I trained linear probes on the residual stream at every layer of Qwen2.5-1.5B-Instruct and looked at where refusal first becomes linearly decodable. The answer surprised me — it's earlier than I'd guessed.
-
 ## TL;DR
 
 - Trained logistic regression probes on the last-token hidden state at every layer of
   Qwen2.5-1.5B-Instruct (29 hidden states: embedding + 28 transformer blocks) to predict
   whether the model will refuse a request.
 - **The token embeddings alone (layer 0) already capture 95% of the best probe accuracy
-  (70.0% vs peak 73.1% at layer 1).** Refusal signal is primarily lexical — the harmful
+  (69.8% vs peak 73.1% at layer 1).** Refusal signal is primarily lexical — the harmful
   words in the prompt drive the decision more than any transformer-level contextual
   processing.
 - Implication: for this model, linear steering interventions at deep layers may not
@@ -330,7 +328,7 @@ to the refusal signal.
 | Parameter | Value |
 |-----------|-------|
 | Model | `Qwen/Qwen2.5-1.5B-Instruct` |
-| Model commit SHA | [fill in: `python -c "from transformers import AutoConfig; c = AutoConfig.from_pretrained('Qwen/Qwen2.5-1.5B-Instruct'); print(c._commit_hash)"`] |
+| Model commit SHA | `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` |
 | torch | 2.7.0+cu128 |
 | transformers | 4.51.3 |
 | scikit-learn | 1.7.0 |
@@ -340,7 +338,8 @@ to the refusal signal.
 | Probe hyperparameters | `LogisticRegression(max_iter=1000, C=1.0, class_weight='balanced')` |
 | Bootstrap resamples | 10,000 |
 | Hardware | RTX 4080 Super 16 GB VRAM, WSL2 (Ubuntu 22.04) |
-| Git SHA | [fill in at render time: `git rev-parse HEAD`] |
+| Git SHA | [`v1.0` / `82f1b59`](https://github.com/RogerFlores3113/experiment-harness/tree/v1.0) |
+| Config hash | `36d4bcbb74f2c7df` |
 
 **Config file:** `experiments/003-layer-probes/config.yaml` — all hyperparameters live here.
 

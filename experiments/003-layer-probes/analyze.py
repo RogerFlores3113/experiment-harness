@@ -64,7 +64,11 @@ def main() -> None:
     )
     ax.set_xlabel("Layer index (0 = embedding)")
     ax.set_ylabel("Probe accuracy")
-    ax.set_title("Refusal Classification: Probe Accuracy vs Layer Depth")
+    ax.set_title(
+        "Refusal Classification: Probe Accuracy vs Layer Depth\n"
+        "(main probes only — see Sanity Checks for controls)",
+        fontsize=11,
+    )
     ax.set_ylim(0, 1)
     ax.set_xlim(0, n_layers - 1)
     ax.set_xticks(range(0, n_layers, 4))

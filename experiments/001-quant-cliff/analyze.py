@@ -139,7 +139,6 @@ def _generate_headline_plot(
 ) -> None:
     """Accuracy vs bpw plot with CI bands, one line per task."""
     fig, ax = plt.subplots(figsize=(9, 5))
-    ax.set_xscale("log")
 
     for task in TASK_ORDER:
         available = [q for q in QUANT_ORDER if q in results and task in results[q]]

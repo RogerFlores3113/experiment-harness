@@ -1,21 +1,20 @@
 ---
 title: "LLM Evaluation Harness"
+toc: false
 ---
 
 Hi, I'm Roger. Here are some experiments I've run on LLMs running on my own machine, for fun.
-
-Each one started as a question I was curious about, ran on an RTX 4080 Super in my basement, and ended with a writeup I tried to keep honest — bootstrap CIs, paired tests, and limitations included.
 
 ## Experiments
 
 ### [Exp 001: Quantization Cliff](experiments/001/index.qmd)
 - Qwen2.5-7B-Instruct across four llama.cpp k-quants (Q3_K_M → Q8_0) on math, factual QA, and structured extraction (n=600 per cell).
-- "Q4 is fine" mostly holds. The only significant cliff: TriviaQA at Q3_K_M (−3.2pp vs Q8_0, p=0.011). The pre-registered guess that math would crack first was wrong — math was the most stable of the three.
+- "Q4 is fine" mostly holds. Only significant cliff: TriviaQA at Q3_K_M (−3.2pp vs Q8_0, p=0.011).
 
 ### [Exp 002: LoRA vs API](experiments/002/index.qmd)
 - LoRA-tuned Qwen2.5-1.5B beats gpt-5.4-mini zero-shot by +0.215 F1 (p=0.0001) on a 6-field email extraction task.
-- The cost story turned out to be the inverse of the usual pitch: break-even is ~19M inferences at 2026 pricing. Fine-tune for accuracy, not pennies.
+- Cost story is the inverse of the usual pitch: break-even ~19M inferences at 2026 pricing.
 
 ### [Exp 003: Layer Probes](experiments/003/index.qmd)
 - Linear probes on every layer of Qwen2.5-1.5B-Instruct, predicting whether the model will refuse a prompt.
-- The token embeddings alone (layer 0) already capture 95% of the best probe accuracy (69.8% vs peak 73.1%). Refusal looks mostly lexical — the transformer layers barely move the needle.
+- Token embeddings alone (layer 0) capture 95% of the best probe accuracy (69.8% vs peak 73.1%). Refusal looks mostly lexical.

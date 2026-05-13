@@ -8,10 +8,6 @@ format:
     fig-cap-location: bottom
 ---
 
-I kept seeing "Q4 is fine" repeated as folklore and wanted to actually check it on my own GPU. So I ran Qwen2.5-7B at four k-quant levels on three different tasks — and pre-registered a guess about which task would break first. The guess was wrong, which is the fun part.
-
-## TL;DR
-
 - **The pre-registered hypothesis was falsified.** Math (GSM8K) did *not* degrade earlier or more sharply than factual QA. GSM8K was essentially flat across Q8_0 → Q3_K_M (0.905 → 0.885, no pairwise comparison reached significance). TriviaQA produced the *only* statistically significant quality drop, at Q3_K_M (−3.2pp vs Q8_0, 95% CI [0.8, 5.7], p=0.011).
 - **"Q4 is fine" is supported on 2 of 3 tasks tested.** Q4_K_M is statistically indistinguishable from Q8_0 on reasoning (GSM8K, diff = 0.000), factual QA (TriviaQA, diff = +1.2pp, p=0.24), and structured extraction (diff = −0.1pp, p=0.79). The only cliff observed is between Q4_K_M and Q3_K_M, and only on TriviaQA.
 - **Structured extraction (3-field F1: name, category, urgency) is also flat across quants** at ~61% — the model handles JSON generation equivalently well at every quant level we tested. Free-form `requested_action` was excluded from grading because the gold is paraphrased prose with no canonical string to target (see Limitations).
@@ -134,7 +130,7 @@ All differences are Q8_0 minus quant-level accuracy; positive values mean Q8_0 i
 | Q4_K_M      | +0.000 [−0.018, +0.018], p=1.00 | +0.012 [−0.007, +0.032], p=0.24      | −0.001 [−0.007, +0.005], p=0.79 |
 | Q3_K_M      | +0.020 [−0.003, +0.043], p=0.10 | **+0.032 [+0.008, +0.057], p=0.011** | −0.005 [−0.013, +0.003], p=0.23 |
 
-*p-values are two-sided paired bootstrap (10,000 resamples, seed=42). The only comparison reaching conventional significance for a quality drop is TriviaQA at Q3_K_M (bolded). The Q5_K_M extraction p=0.051 is borderline but the *sign* is "Q5 better than Q8" — i.e. noise around a flat curve, not a quantization signal.*
+_p-values are two-sided paired bootstrap (10,000 resamples, seed=42). The only comparison reaching conventional significance for a quality drop is TriviaQA at Q3_K_M (bolded). The Q5_K_M extraction p=0.051 is borderline, but the sign is "Q5 better than Q8" — i.e. noise around a flat curve, not a quantization signal._
 
 ---
 
@@ -217,25 +213,17 @@ can be re-run on Llama 3 or Mistral with a one-line config change.
    in this writeup speaks to *constrained-vocabulary* JSON output (categorical
    and numeric fields), not to free-form generated text inside a JSON envelope.
 
-7. **Grader v1 was buggy; results above use grader v2.** The initial scorer
-   (a) called `json.loads` on the raw output without stripping ```` ```json ````
-   Markdown fences, which the model emitted ~100% of the time at Q5/Q8, and
-   (b) included `requested_action` in an exact-match F1, capping every parsed
-   output at 0.75. Both bugs were caught during result review; the grader was
-   fixed and the existing outputs (saved in `runs.parquet`) were re-graded in
-   place via `regrade_extraction.py` — no re-inference required. The pre-fix
-   draft of this writeup reported extraction as "0% across all quants,
-   methodology failure" before the bug was found.
+7. **Grader v1 was buggy; results above use grader v2.** The initial scorer had two bugs: (a) it called `json.loads` on the raw output without stripping the ```` ```json ```` Markdown fences the model emitted ~100% of the time at Q5/Q8, and (b) it included `requested_action` in an exact-match F1, capping every parsed output at 0.75. Both were caught during result review; the grader was fixed and the existing outputs (saved in `runs.parquet`) were re-graded in place via `regrade_extraction.py` — no re-inference required. The pre-fix draft of this writeup reported extraction as "0% across all quants, methodology failure" before the bug was found.
 
 ---
 
 ## Reproducibility
 
-**Config hash:** `{hash from config.yaml}` (computed at run time with `harness.config.hash_config`;
-stored in `results/runs.sqlite` alongside each run's `experiment_id="001-quant-cliff"`)
+**Config hash:** `ac355bd9cda73881` (computed by `harness.config.hash_config` over `config.yaml`;
+also stored in `results/runs.sqlite` alongside each run's `experiment_id="001-quant-cliff"`).
 
-**Git SHA:** Captured automatically at run time by `harness.runs.record_run`. See
-`results/runs.sqlite` column `git_sha` for the exact commit used during inference.
+**Git SHA:** Tagged release [`v1.0`](https://github.com/RogerFlores3113/experiment-harness/tree/v1.0)
+(`82f1b59`). Per-run SHA stored in `results/runs.sqlite` column `git_sha`.
 
 **Rerun command:**
 

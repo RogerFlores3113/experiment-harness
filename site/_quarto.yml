@@ -6,6 +6,11 @@ project:
 
 website:
   title: "LLM Evaluation Harness"
+  description: "Local LLM experiments by Roger Flores — quantization, LoRA fine-tuning, and layer probes with bootstrap CIs and pre-registered hypotheses."
+  site-url: "https://experiments.rogerflores.dev"
+  repo-url: "https://github.com/RogerFlores3113/experiment-harness"
+  open-graph: true
+  twitter-card: true
   navbar:
     left:
       - href: index.qmd
@@ -16,6 +21,12 @@ website:
         text: "Exp 002: LoRA vs API"
       - href: experiments/003/index.qmd
         text: "Exp 003: Layer Probes"
+    right:
+      - icon: github
+        href: "https://github.com/RogerFlores3113/experiment-harness"
+        aria-label: GitHub repo
+      - href: "https://rogerflores.dev"
+        text: "← Back to rogerflores.dev"
 
 format:
   html:

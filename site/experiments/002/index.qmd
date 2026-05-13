@@ -11,7 +11,13 @@ execute:
   warning: false
 ---
 
-The recurring startup question — *should we fine-tune, or just call the API?* — kept showing up in conversations, and the usual answer is hand-waving. So I ran the actual experiment on a task I cared about (structured extraction from support emails), fine-tuned a tiny 1.5B model, and put it head-to-head with two flavors of `gpt-5.4-mini` and one of `gpt-5.4-nano`. The accuracy result was bigger than I expected. The cost result was the opposite of the usual pitch.
+## TL;DR
+
+- LoRA-tuned Qwen2.5-1.5B beats `gpt-5.4-mini` zero-shot by **+0.215 field-F1** (95% CI [+0.197, +0.232], p=0.0001) on 6-field structured extraction from synthetic customer-support emails.
+- Strict all-fields-correct rate: **9.4% (LoRA) vs 0.0% (all three API baselines)**. Format conformance is the bottleneck for the APIs, not in-context coverage — few-shot prompting added only +0.08 pp.
+- **The cost clause of H1 fails.** Per-call savings vs `gpt-5.4-mini` are ~$0.063 per 1K, so $1,200 of training-time amortizes only at ~19M inferences (~5 years at 10K/day). Fine-tune for accuracy/latency-tail/data-locality, not pennies.
+
+---
 
 ## Hypothesis {#hypothesis}
 
@@ -155,15 +161,25 @@ counted as `n=300` for paired-test alignment with the LoRA average across seeds)
 
 ### Comparison Table
 
-```{python}
-import polars as pl
-comp = pl.read_parquet("results/comparison_table.parquet")
-comp.select([
-    "condition", "mean_field_f1", "ci_low", "ci_high",
-    "valid_json_rate", "strict_all_correct",
-    "latency_p50_sec", "cost_per_1k_usd",
-]).to_pandas()
-```
+**Accuracy** (n=300 test examples; 95% bootstrap CI from 10K resamples, seed=0):
+
+| Condition | Field F1 | 95% CI | Strict all-correct |
+|---|---:|---|---:|
+| LoRA (Qwen2.5-1.5B, best config × 3 seeds) | **0.766** | [0.753, 0.779] | 9.4% |
+| gpt-5.4-mini few-shot (5-shot) | 0.553 | [0.536, 0.569] | 0.0% |
+| gpt-5.4-mini zero-shot | 0.552 | [0.535, 0.568] | 0.0% |
+| gpt-5.4-nano zero-shot | 0.549 | [0.532, 0.566] | 0.0% |
+
+**Cost & latency:**
+
+| Condition | Cost / 1K | Latency p50 | Paired p-value |
+|---|---:|---:|---:|
+| LoRA (local, RTX 4080 Super) | $0.030 | 1.88 s | — |
+| gpt-5.4-mini few-shot (5-shot) | $0.153 | 1.33 s | 0.0001 |
+| gpt-5.4-mini zero-shot | $0.093 | 1.33 s | 0.0001 |
+| gpt-5.4-nano zero-shot | $0.047 | 1.18 s | 0.0001 |
+
+Valid-JSON rate was 100% across all four conditions, so the column is omitted from these tables.
 
 ### Key Findings
 
@@ -321,8 +337,8 @@ python analyze.py                         # bootstrap CIs, paired tests, plots
 
 | Parameter | Value |
 |-----------|-------|
-| Git SHA | (filled at render time in Phase 5) |
-| Config hash | (filled at render time in Phase 5 from harness.config.hash_config) |
+| Git SHA | [`v1.0` / `82f1b59`](https://github.com/RogerFlores3113/experiment-harness/tree/v1.0) |
+| Config hash | `d5c8d543d5a41bfc` |
 | Base model | `Qwen/Qwen2.5-1.5B-Instruct` @ `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` |
 | Dataset seed | 0 |
 | Training seeds | 0, 1, 2 |

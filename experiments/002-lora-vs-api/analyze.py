@@ -223,7 +223,9 @@ def main() -> None:
             cond_labels.append("LoRA\n(Qwen2.5-1.5B)")
         else:
             cond_labels.append(
-                name.replace("gpt-5.4-mini_", "gpt-mini\n").replace("gpt-5.4-nano_", "gpt-nano\n")
+                name.replace("gpt-5.4-mini_", "gpt-5.4-mini\n").replace(
+                    "gpt-5.4-nano_", "gpt-5.4-nano\n"
+                )
             )
 
     f1_means = np.array([c["mean_field_f1"] for c in conditions])
@@ -270,7 +272,7 @@ def main() -> None:
     logger.info("Saved headline_plot.png")
 
     # ── Cost scatter ─────────────────────────────────────────────────────────
-    fig, ax = plt.subplots(figsize=(7, 5))
+    fig, ax = plt.subplots(figsize=(8.5, 5))
     for cond, color in zip(conditions, colors, strict=True):
         ax.scatter(
             cond["cost_per_1k_usd"],
@@ -299,8 +301,9 @@ def main() -> None:
     ax.set_xlabel("Cost per 1K Inferences (USD, log scale)", fontsize=11)
     ax.set_ylabel("Mean Field F1", fontsize=11)
     ax.set_title("Cost vs Accuracy — LoRA vs API Baselines", fontsize=11)
-    ax.legend(fontsize=8, loc="lower right")
+    ax.legend(fontsize=8, loc="center left", bbox_to_anchor=(1.02, 0.5))
     ax.grid(alpha=0.3, zorder=0)
+    fig.tight_layout()
 
     save_plot(fig, RESULTS_DIR / "cost_scatter.png")
     plt.close(fig)
